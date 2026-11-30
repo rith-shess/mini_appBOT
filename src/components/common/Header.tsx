@@ -33,14 +33,6 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, currentScreen, setti
           </span>
         </div>
         <div className="flex items-center gap-2 text-slate-300">
-          <button
-            onClick={() => window.location.assign('/admin')}
-            className="flex items-center gap-1 text-[10px] text-brand-300 hover:text-white font-bold tracking-wider hover:underline focus:outline-none"
-          >
-            <ShieldCheck className="w-3 h-3 text-emerald-400" />
-            <span>ADMIN</span>
-          </button>
-          <span className="text-slate-600">|</span>
           <span className="text-slate-400 font-semibold tracking-wide">PHNOM PENH</span>
         </div>
       </div>
@@ -88,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, currentScreen, setti
         <div className="flex items-center gap-2">
           {/* Admin shortcut */}
           <button
-            onClick={() => onNavigate('admin')}
+            onClick={() => window.location.assign('/admin')}
             title="Admin Dashboard (Private Access)"
             className={`p-1.5 sm:px-2 sm:py-1.5 rounded-lg border text-xs font-bold transition-all focus:outline-none active:scale-95 flex items-center gap-1 ${
               currentScreen === 'admin'
