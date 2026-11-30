@@ -1,11 +1,4 @@
-export type CategoryId =
-  | 'pos-machines'
-  | 'barcode-scanners'
-  | 'receipt-printers'
-  | 'label-printers'
-  | 'cash-drawers'
-  | 'barcode-labels'
-  | 'pos-accessories';
+export type CategoryId = string;
 
 export interface Category {
   id: CategoryId;

@@ -119,6 +119,27 @@ async function remoteProductWrite(body: Record<string, unknown>): Promise<void> 
 let productsCache: { at: number; products: Product[] } | null = null;
 const PRODUCTS_CACHE_MS = 15000; // one database read per 15 s per visitor instead of one per screen
 
+let categoriesCache: { at: number; categories: Category[] } | null = null;
+
+/** Shared categories created in /admin; falls back to the built-in list until the owner adds one. */
+async function loadCategories(): Promise<Category[]> {
+  if (categoriesCache && Date.now() - categoriesCache.at < PRODUCTS_CACHE_MS) return categoriesCache.categories;
+  try {
+    const res = await fetch('/api/categories', { cache: 'no-store' });
+    if (res.ok) {
+      const json = await res.json();
+      if (Array.isArray(json.categories) && json.categories.length > 0) {
+        categoriesCache = { at: Date.now(), categories: json.categories };
+        return json.categories;
+      }
+    }
+  } catch {
+    /* local dev without /api */
+  }
+  return categories;
+}
+
+
 async function loadProducts(): Promise<Product[]> {
   if (productsCache && Date.now() - productsCache.at < PRODUCTS_CACHE_MS) return productsCache.products;
   const remote = await fetchRemoteProducts();
@@ -271,7 +292,7 @@ export const apiService = {
     if (USE_MOCK) {
       await new Promise((r) => setTimeout(r, 60));
       const allProducts = await loadProducts();
-      return categories.map((cat) => ({
+      return (await loadCategories()).map((cat) => ({
         ...cat,
         itemCount: allProducts.filter((p) => p.categoryId === cat.id).length,
       }));
