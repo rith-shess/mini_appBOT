@@ -72,6 +72,8 @@
   function $(id) { return document.getElementById(id); }
   function setMsg(t, x) { S.msg = x ? { t: t, x: x } : null; }
   function msgHtml() { return S.msg ? '<div class="msg ' + S.msg.t + '">' + esc(S.msg.x) + '</div>' : ''; }
+  function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([a-zA-Z0-9_-]{11})/i); return m ? m[1] : ''; }
+  function ytPreview(u) { var id = ytId(u); return id ? '<img src="https://img.youtube.com/vi/' + id + '/mqdefault.jpg" alt="Video preview" style="width:220px;max-width:100%;border-radius:10px;margin-top:8px;display:block">' : ''; }
   function catName(id) { var c = S.cats.filter(function (x) { return x.id === id; })[0]; return c ? c.name.en : id; }
   function ts(p) { return parseInt(String(p.id).split('_')[1], 10) || 0; }
 
@@ -153,7 +155,7 @@
     return list.map(function (p) {
       var out = p.isAvailable === false || Number(p.stockCount) <= 0;
       return '<tr><td><img class="th" loading="lazy" src="' + esc(p.imageUrl) + '" alt=""></td><td>' + esc(p.sku || '') + '</td>' +
-        '<td><div class="nm">' + esc(p.name && p.name.en) + '</div><div class="sub">' + esc(p.name && p.name.km) + '</div></td><td>' + esc(catName(p.categoryId)) + '</td>' +
+        '<td><div class="nm">' + esc(p.name && p.name.en) + (p.videoUrl ? ' <span class="pill" style="background:var(--soft);color:var(--brand)">▶ Video</span>' : '') + '</div><div class="sub">' + esc(p.name && p.name.km) + '</div></td><td>' + esc(catName(p.categoryId)) + '</td>' +
         '<td><b>$' + esc(Number(p.price).toFixed(2)) + '</b></td><td><span class="pill' + (out ? ' off' : '') + '">' + (out ? 'Out of stock' : 'In stock · ' + esc(p.stockCount)) + '</span></td>' +
         '<td><span class="pill' + (p.isAvailable === false ? ' off' : '') + '">' + (p.isAvailable === false ? 'Hidden' : 'Active') + '</span></td>' +
         (withActs ? '<td><div class="acts"><button data-act="edit" data-id="' + esc(p.id) + '">Edit</button><button class="danger" data-act="del" data-id="' + esc(p.id) + '">Delete</button></div></td>' : '') + '</tr>';
@@ -206,8 +208,9 @@
       '<div><label for="f-stock">Stock</label><input type="number" id="f-stock" min="0" inputmode="numeric" value="' + v(p.stockCount, 10) + '"></div></div>' +
       '<label for="f-descEn">Description (optional)</label><textarea id="f-descEn">' + v(p.description && p.description.en) + '</textarea>' +
       '<label for="f-descKm">Description in Khmer (optional)</label><textarea id="f-descKm">' + v(p.description && p.description.km) + '</textarea>' +
-      '<div class="row"><div><label for="f-warranty">Warranty</label><input type="text" id="f-warranty" value="' + v(p.warrantyPeriod, '1 Year') + '"></div>' +
-      '<div><label for="f-video">Video link (optional)</label><input type="url" id="f-video" value="' + v(p.videoUrl) + '"></div></div>' +
+      '<label for="f-warranty">Warranty</label><input type="text" id="f-warranty" value="' + v(p.warrantyPeriod, '1 Year') + '">' +
+      '<label for="f-video">▶ YouTube video link (optional)</label><input type="url" id="f-video" placeholder="https://youtu.be/..." value="' + v(p.videoUrl) + '">' +
+      '<div class="meta" style="margin-top:4px">In YouTube tap Share → Copy link, then paste it here. Customers can watch it on the product page.</div><div id="ytPrev">' + ytPreview(p.videoUrl) + '</div>' +
       '<div class="checks"><label><input type="checkbox" id="f-avail"' + (p.isAvailable === false ? '' : ' checked') + '> Available</label><label><input type="checkbox" id="f-featured"' + (p.isFeatured ? ' checked' : '') + '> Featured</label>' +
       '<label><input type="checkbox" id="f-latest"' + (p.isLatest ? ' checked' : '') + '> New arrival</label></div></div>' +
       '<div class="sticky"><button data-act="cancel">Cancel</button><button class="primary" data-act="save" id="saveBtn">Save product</button></div>';
@@ -249,6 +252,7 @@
     function fail(t) { S.draft = p; setMsg('err', t); render(); window.scrollTo(0, 0); }
     if (!p.name.en) return fail('Please enter the product name.');
     if (!isFinite(p.price) || p.price < 0) return fail('Please enter a valid price.');
+    if (p.videoUrl && !ytId(p.videoUrl) && !/\.(mp4|webm|ogg)($|\?)/i.test(p.videoUrl)) return fail("That doesn't look like a YouTube link. Open the video in YouTube, tap Share → Copy link, and paste it again.");
     var b = $('saveBtn'); b.disabled = true; b.textContent = 'Saving…';
     try {
       await api('/api/products', { product: p }); await loadAll();
@@ -313,6 +317,7 @@
     else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName }; setMsg(null); render(); }
     else if (a === 'savecat') saveCat(); else if (a === 'cancelcat') { S.catForm = null; render(); } else if (a === 'delcat') delCat(id);
   });
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'f-video' && $('ytPrev')) $('ytPrev').innerHTML = ytPreview(e.target.value); });
   document.addEventListener('change', function (e) {
     if (e.target && e.target.id === 'file' && e.target.files && e.target.files[0]) { var f = e.target.files[0]; e.target.value = ''; takePhoto(f); }
   });
