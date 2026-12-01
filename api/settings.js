@@ -4,7 +4,7 @@
 // POST {action:'test-alert', chatId?} -> sends a test message to the sales account(s)
 import { storeConfigured } from './_store.js';
 import { hasValidAdminSession } from './_admin.js';
-import { readSettings, writeSettings, getAlertChatIds, PUBLIC_FIELDS } from './_settings.js';
+import { readSettings, writeSettings, getAlertChatIds, resolveRecipients, PUBLIC_FIELDS } from './_settings.js';
 
 const TG_HANDLE = /^(@?[A-Za-z0-9_]{3,32}|https:\/\/t\.me\/[A-Za-z0-9_\/]{3,64})$/;
 const RULES = {
@@ -27,16 +27,20 @@ function cleanPublic(input) {
   return { value: out };
 }
 
+const UNAME = /^@?[A-Za-z][A-Za-z0-9_]{4,31}$/;
 function cleanRecipients(list) {
   if (!Array.isArray(list) || list.length > 10) return { error: 'You can add up to 10 sales accounts.' };
   const seen = new Set(), out = [];
   for (const r of list) {
-    const chatId = String(r?.chatId ?? '').trim();
-    const name = String(r?.name ?? '').trim().slice(0, 40);
-    if (!/^-?\d{4,15}$/.test(chatId)) return { error: `"${name || chatId}": the Chat ID must be a number (ask them to send /id to the bot).` };
-    if (seen.has(chatId)) continue;
-    seen.add(chatId);
-    out.push({ name: name || 'Sales', chatId });
+    const un = String(r?.username ?? '').trim();
+    const cid = String(r?.chatId ?? '').trim();
+    if (!un && !cid) return { error: 'Please enter a Telegram username.' };
+    if (un && !UNAME.test(un)) return { error: `"${un}" is not a valid Telegram username (5-32 letters, numbers or _).` };
+    if (cid && !/^-?\d{4,15}$/.test(cid)) return { error: 'Invalid Chat ID' };
+    const key = un ? `u:${un.replace(/^@/, '').toLowerCase()}` : `c:${cid}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...(un ? { username: un.replace(/^@/, '') } : {}), ...(cid ? { chatId: cid } : {}) });
   }
   return { value: out };
 }
@@ -64,7 +68,7 @@ export default async function handler(req, res) {
       for (const k of PUBLIC_FIELDS) if (typeof s.public[k] === 'string' && s.public[k]) pub[k] = s.public[k];
       const out = { ok: true, settings: pub };
       if (new URL(req.url || '/', 'http://x').searchParams.get('admin') === '1' && (await hasValidAdminSession(req))) {
-        out.alertRecipients = s.alertRecipients;
+        out.alertRecipients = (await resolveRecipients(s.alertRecipients)).map((r) => ({ username: r.username, chatId: r.chatId, connected: !!r.resolvedChatId }));
       }
       return res.status(200).json(out);
     }
@@ -76,7 +80,14 @@ export default async function handler(req, res) {
     if (body.action === 'test-alert') {
       const botToken = process.env.TELEGRAM_BOT_TOKEN;
       if (!botToken) return res.status(500).json({ ok: false, error: 'TELEGRAM_BOT_TOKEN is missing on the server' });
-      const ids = body.chatId ? [String(body.chatId).trim()] : await getAlertChatIds();
+      let ids;
+      if (body.username) {
+        const [r] = await resolveRecipients([{ username: String(body.username) }]);
+        if (!r.resolvedChatId) return res.status(200).json({ ok: true, results: [{ ok: false, error: 'not_started' }] });
+        ids = [String(r.resolvedChatId)];
+      } else {
+        ids = body.chatId ? [String(body.chatId).trim()] : await getAlertChatIds();
+      }
       if (ids.some((id) => !/^-?\d{4,15}$/.test(id))) return res.status(400).json({ ok: false, error: 'Invalid Chat ID' });
       return res.status(200).json({ ok: true, results: await Promise.all(ids.map((id) => sendTest(botToken, id))) });
     }

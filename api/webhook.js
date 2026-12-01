@@ -2,7 +2,7 @@
 // URL: https://mini-app-bot-eight.vercel.app/api/webhook
 
 import { escapeHtml } from './_telegram.js';
-import { readSettings, getAlertChatIds } from './_settings.js';
+import { readSettings, getAlertChatIds, rememberTelegramUser } from './_settings.js';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -129,9 +129,9 @@ export default async function handler(req, res) {
       const chatId = msg.chat?.id;
       const text = msg.text || '';
 
-      if (chatId && /^\/id(@\w+)?(\s|$)/i.test(text)) {
-        await sendMessage(chatId, `🆔 Your Telegram ID: <code>${chatId}</code>\n\nGive this number to the shop admin so you can receive order alerts.`);
-        return res.status(200).json({ ok: true });
+      // Remember which chat belongs to which @username, so the admin can pick sales accounts by username only.
+      if (chatId && msg.chat?.type === 'private' && msg.from?.username) {
+        await rememberTelegramUser(msg.from.username, chatId);
       }
 
       if (chatId && text.startsWith('/start')) {

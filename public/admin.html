@@ -202,16 +202,18 @@
     var s = S.settings;
     function f(id, label, val, ph, help) { return '<label for="' + id + '">' + label + '</label><input type="text" id="' + id + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">' + (help ? '<div class="meta" style="margin-top:4px">' + help + '</div>' : ''); }
     var rec = S.recipients.length ? S.recipients.map(function (r) {
-      return '<tr><td><div class="nm">' + esc(r.name) + '</div></td><td>' + esc(r.chatId) + '</td><td><div class="acts"><button data-act="testrec" data-id="' + esc(r.chatId) + '">Send test</button><button class="danger" data-act="delrec" data-id="' + esc(r.chatId) + '">Remove</button></div></td></tr>';
+      var key = r.username || r.chatId, label = r.username ? '@' + r.username : 'ID ' + r.chatId;
+      var st = r.connected === true ? '<span class="pill">Connected</span>' : r.connected === false ? '<span class="pill off">Waiting for Start</span>' : '<span class="pill off">Save to check</span>';
+      return '<tr><td><div class="nm">' + esc(label) + '</div></td><td>' + st + '</td><td><div class="acts"><button data-act="testrec" data-id="' + esc(key) + '">Send test</button><button class="danger" data-act="delrec" data-id="' + esc(key) + '">Remove</button></div></td></tr>';
     }).join('') : '<tr><td colspan="3" class="meta">No sales account added yet. Alerts go to the default account until you add one.</td></tr>';
     return '<div class="card pad"><h2>Contact info shown to customers</h2><p class="meta">Shown on the shop Contact page and in the messages the bot sends to customers.</p>' +
       f('s-phone', 'Hotline', s.phoneNumber, '+855 12 345 678') + f('s-fb', 'Facebook page link', s.facebookUrl, 'https://facebook.com/yourpage') +
       f('s-tg', 'Telegram of the sales team', s.salesTelegramAccount, '@YourSalesName', 'The Telegram username customers can message.') +
       f('s-hours', 'Working hours', s.workingHours, 'Monday – Saturday: 8:00 AM – 5:30 PM') + '</div>' +
       '<div class="card"><div class="ch">Who receives order alerts</div><div class="pad" style="padding-bottom:0"><p class="meta" style="margin:0">Each new order is sent to these Telegram accounts. When one of them taps <b>Approve</b> or <b>Reject</b> on the alert, the bot automatically messages the customer.</p></div>' +
-      '<div class="tw"><table style="min-width:480px"><tr><th>Name</th><th>Telegram Chat ID</th><th></th></tr>' + rec + '</table></div>' +
-      '<div class="pad"><div class="row"><div><label for="r-name">Name</label><input type="text" id="r-name" placeholder="e.g. Dara (sales)"></div><div><label for="r-id">Chat ID (numbers)</label><input type="text" id="r-id" inputmode="numeric" placeholder="e.g. 1256184682"></div></div>' +
-      '<div class="meta" style="margin-top:6px">How to get the Chat ID: the sales person opens your bot, presses <b>Start</b>, and sends <code>/id</code>. The bot replies with their number.</div>' +
+      '<div class="tw"><table style="min-width:480px"><tr><th>Telegram account</th><th>Status</th><th></th></tr>' + rec + '</table></div>' +
+      '<div class="pad"><label for="r-user" style="margin-top:0">Sales Telegram username</label><input type="text" id="r-user" placeholder="@Skybalsupport" autocapitalize="off" autocomplete="off">' +
+      '<div class="meta" style="margin-top:6px">Just type their username. They only need to open your bot and press <b>Start</b> once (Telegram requires this before a bot can message anyone). The status then changes to <b>Connected</b> by itself.</div>' +
       '<div style="margin-top:12px"><button data-act="addrec">+ Add sales account</button></div></div></div>' +
       '<div class="card pad"><h2>Change admin password</h2><p class="meta">Other devices will be logged out. This browser stays logged in.</p>' +
       '<label for="p-cur">Current password</label><input type="password" id="p-cur" autocomplete="current-password">' +
@@ -335,23 +337,25 @@
   function top() { window.scrollTo(0, 0); }
   async function saveSettings() {
     captureSettings();
-    try { await api('/api/settings', { settings: S.settings, alertRecipients: S.recipients }); await loadAll(); setMsg('ok', '✅ Settings saved. Customers see the new info right away.'); }
+    try { await api('/api/settings', { settings: S.settings, alertRecipients: S.recipients.map(function (r) { return r.username ? { username: r.username } : { chatId: r.chatId }; }) }); await loadAll(); setMsg('ok', '✅ Settings saved. Customers see the new info right away.'); }
     catch (e) { if (!expired(e)) setMsg('err', e.message); }
     render(); top();
   }
   function addRec() {
     captureSettings();
-    var name = $('r-name').value.trim(), id = $('r-id').value.trim();
-    if (!/^-?\d{4,15}$/.test(id)) { setMsg('err', 'The Chat ID must be a number. Ask the sales person to send /id to your bot.'); render(); return top(); }
-    if (S.recipients.some(function (r) { return r.chatId === id; })) { setMsg('err', 'That account is already in the list.'); render(); return top(); }
-    S.recipients = S.recipients.concat([{ name: name || 'Sales', chatId: id }]);
-    setMsg('info', 'Added. Press "Send test" to check it works, then "Save settings".'); render();
+    var u = $('r-user').value.trim().replace(/^@/, '');
+    if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(u)) { setMsg('err', 'Please type a valid Telegram username (5-32 letters, numbers or _), for example @Skybalsupport.'); render(); return top(); }
+    if (S.recipients.some(function (r) { return (r.username || '').toLowerCase() === u.toLowerCase(); })) { setMsg('err', 'That account is already in the list.'); render(); return top(); }
+    S.recipients = S.recipients.concat([{ username: u, connected: null }]);
+    setMsg('info', 'Added. Press "Save settings" to apply.'); render();
   }
-  function delRec(id) { captureSettings(); S.recipients = S.recipients.filter(function (r) { return r.chatId !== id; }); setMsg('info', 'Removed. Press "Save settings" to apply.'); render(); }
-  async function testRec(id) {
+  function delRec(key) { captureSettings(); S.recipients = S.recipients.filter(function (r) { return (r.username || r.chatId) !== key; }); setMsg('info', 'Removed. Press "Save settings" to apply.'); render(); }
+  async function testRec(key) {
+    var r0 = S.recipients.filter(function (r) { return (r.username || r.chatId) === key; })[0] || {};
     try {
-      var r = (await api('/api/settings', { action: 'test-alert', chatId: id })).results[0];
+      var r = (await api('/api/settings', r0.username ? { action: 'test-alert', username: r0.username } : { action: 'test-alert', chatId: r0.chatId })).results[0];
       if (r.ok) setMsg('ok', '✅ Test sent. Ask them to check Telegram.');
+      else if (r.error === 'not_started') setMsg('err', '@' + r0.username + ' has not pressed Start in your bot yet. Ask them to open the bot and press Start, then try again.');
       else setMsg('err', /initiate|blocked|not found|deactivated/i.test(r.error) ? 'Could not reach them. They must open your bot and press Start first. (' + r.error + ')' : 'Test failed: ' + r.error);
     } catch (e) { if (!expired(e)) setMsg('err', e.message); }
     captureSettings(); render(); top();

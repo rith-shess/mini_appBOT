@@ -20,9 +20,34 @@ export async function writeSettings(obj) {
   await redis(['SET', KEY, JSON.stringify(obj)]);
 }
 
-/** Chat IDs that receive order alerts: the list from the admin page, else the TELEGRAM_SALES_CHAT_ID default. */
+const USERS_KEY = 'tgusers:v1';
+export const usernameKey = (u) => String(u || '').trim().replace(/^@/, '').toLowerCase();
+
+/** Called by the webhook whenever someone messages the bot, so a username can be matched to a chat later. */
+export async function rememberTelegramUser(username, chatId) {
+  if (!storeConfigured() || !username || !chatId) return;
+  try { await redis(['HSET', USERS_KEY, usernameKey(username), String(chatId)]); } catch { /* best effort */ }
+}
+
+async function userMap() {
+  if (!storeConfigured()) return {};
+  try {
+    const flat = (await redis(['HGETALL', USERS_KEY])) || [];
+    const m = {};
+    for (let i = 0; i < flat.length; i += 2) m[flat[i]] = flat[i + 1];
+    return m;
+  } catch { return {}; }
+}
+
+/** Adds resolvedChatId to each recipient: a stored chatId, or the one learned when that username pressed Start. */
+export async function resolveRecipients(recipients) {
+  const m = await userMap();
+  return recipients.map((r) => ({ ...r, resolvedChatId: r.chatId || m[usernameKey(r.username)] || null }));
+}
+
+/** Chat IDs that receive order alerts: the accounts from the admin page, else the TELEGRAM_SALES_CHAT_ID default. */
 export async function getAlertChatIds() {
   const s = await readSettings();
-  const ids = s.alertRecipients.map((r) => String(r.chatId)).filter(Boolean);
-  return ids.length ? ids : [process.env.TELEGRAM_SALES_CHAT_ID || '1256184682'];
+  const ids = (await resolveRecipients(s.alertRecipients)).map((r) => r.resolvedChatId).filter(Boolean).map(String);
+  return ids.length ? [...new Set(ids)] : [process.env.TELEGRAM_SALES_CHAT_ID || '1256184682'];
 }
