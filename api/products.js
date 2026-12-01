@@ -72,7 +72,7 @@ export default async function handler(req, res) {
 
     const { initData, action, id, product, products } = req.body || {};
 
-    if (!hasValidAdminSession(req)) {
+    if (!(await hasValidAdminSession(req))) {
       if (!initData) {
         return res.status(401).json({ ok: false, error: 'Not logged in. Please log in at /admin.' });
       }

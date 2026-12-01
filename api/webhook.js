@@ -1,6 +1,9 @@
 // Vercel Serverless Function — handles Telegram Bot Webhook
 // URL: https://mini-app-bot-eight.vercel.app/api/webhook
 
+import { escapeHtml } from './_telegram.js';
+import { readSettings, getAlertChatIds } from './_settings.js';
+
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 const MINI_APP_URL = 'https://mini-app-bot-eight.vercel.app/';
@@ -26,6 +29,22 @@ async function sendMessage(chatId, text, extra = {}) {
     console.error(`sendMessage error to ${chatId}:`, err);
     return { ok: false, error: String(err) };
   }
+}
+
+/** Contact lines for customer messages, taken from admin > Settings (with safe defaults). */
+async function contactBlock() {
+  const p = (await readSettings()).public;
+  const handle = (p.salesTelegramAccount || p.telegramSupportUser || '@Skybalsupport').trim();
+  const tg = handle.startsWith('http') || handle.startsWith('@') ? handle : `@${handle}`;
+  let out = `📞 Hotline: ${escapeHtml(p.phoneNumber || '+855 (0) 23 999 888')}\n💬 Telegram: ${escapeHtml(tg)}`;
+  if (p.workingHours) out += `\n🕒 ${escapeHtml(p.workingHours)}`;
+  if (p.facebookUrl) out += `\n📘 ${escapeHtml(p.facebookUrl)}`;
+  return out;
+}
+
+async function warnSales(chatId, orderNum) {
+  if (!chatId) return;
+  await sendMessage(chatId, `⚠️ Could not message the customer automatically for order <code>#${escapeHtml(orderNum)}</code> (they may not have pressed Start in the bot). Please contact them by phone.`);
 }
 
 async function setMenuButton(chatId) {
@@ -110,6 +129,11 @@ export default async function handler(req, res) {
       const chatId = msg.chat?.id;
       const text = msg.text || '';
 
+      if (chatId && /^\/id(@\w+)?(\s|$)/i.test(text)) {
+        await sendMessage(chatId, `🆔 Your Telegram ID: <code>${chatId}</code>\n\nGive this number to the shop admin so you can receive order alerts.`);
+        return res.status(200).json({ ok: true });
+      }
+
       if (chatId && text.startsWith('/start')) {
         // Automatically enforce bottom-left menu button to "Shop" -> MINI_APP_URL
         setMenuButton(chatId).catch(() => {});
@@ -148,6 +172,16 @@ export default async function handler(req, res) {
       const messageId = cb.message?.message_id;
       const adminName = cb.from?.username ? `@${cb.from.username}` : (cb.from?.first_name || 'Sales Staff');
 
+      if (data === 'noop') {
+        await answerCallback(cb.id, '');
+        return res.status(200).json({ ok: true });
+      }
+      const allowedChats = await getAlertChatIds();
+      if (!salesChatId || !allowedChats.includes(String(salesChatId))) {
+        await answerCallback(cb.id, '⛔ This chat is not allowed to confirm orders');
+        return res.status(200).json({ ok: true });
+      }
+
       if (data.startsWith('verify:')) {
         const payload = data.replace('verify:', '');
         const parts = payload.split(':');
@@ -181,10 +215,10 @@ export default async function handler(req, res) {
             `Dear Customer,\n\n` +
             `Your payment for Order <code>#${orderNum}</code> has been <b>VERIFIED & APPROVED</b> by the INFO POS Hardware sales desk! ✅\n\n` +
             `📦 Your POS hardware order is being packed and prepared for immediate dispatch.\n\n` +
-            `📞 Hotline: +855 (0) 23 999 888 / @Skybalsupport\n\n` +
+            `${await contactBlock()}\n\n` +
             `Thank you for shopping with INFO POS Hardware!`;
 
-          await sendMessage(customerChatId, customerMsg, {
+          const sent = await sendMessage(customerChatId, customerMsg, {
             reply_markup: {
               inline_keyboard: [
                 [
@@ -196,6 +230,9 @@ export default async function handler(req, res) {
               ],
             },
           });
+          if (!sent?.ok) await warnSales(salesChatId, orderNum);
+        } else {
+          await warnSales(salesChatId, orderNum);
         }
       } else if (data.startsWith('reject:')) {
         const payload = data.replace('reject:', '');
@@ -228,9 +265,12 @@ export default async function handler(req, res) {
             `━━━━━━━━━━━━━━━━━━━━\n` +
             `Dear Customer,\n\n` +
             `Our sales desk reviewed Order <code>#${orderNum}</code>, but could <b>not verify</b> your payment transfer receipt. ❌\n\n` +
-            `Please check your bank transfer details or contact our sales team directly at @Skybalsupport.`;
+            `Please check your bank transfer details or contact our sales team:\n${await contactBlock()}`;
 
-          await sendMessage(customerChatId, customerMsg);
+          const sent = await sendMessage(customerChatId, customerMsg);
+          if (!sent?.ok) await warnSales(salesChatId, orderNum);
+        } else {
+          await warnSales(salesChatId, orderNum);
         }
       }
 

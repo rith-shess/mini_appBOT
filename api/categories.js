@@ -35,7 +35,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, categories });
     }
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ ok: false, error: 'Method Not Allowed' }); }
-    if (!hasValidAdminSession(req)) return res.status(401).json({ ok: false, error: 'Not logged in. Please log in at /admin.' });
+    if (!(await hasValidAdminSession(req))) return res.status(401).json({ ok: false, error: 'Not logged in. Please log in at /admin.' });
 
     const { action, id, category, categories } = req.body || {};
     if (action === 'delete') {

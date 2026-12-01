@@ -1,4 +1,5 @@
 import { validateTelegramInitData, applySecurityHeadersAndValidation, escapeHtml } from './_telegram.js';
+import { getAlertChatIds } from './_settings.js';
 
 function formatPaymentMethodName(pm) {
   switch (pm) {
@@ -21,7 +22,7 @@ export default async function handler(req, res) {
   const { botToken } = security;
 
   try {
-    const { order, settings, initData } = req.body || {};
+    const { order, initData } = req.body || {};
 
     if (!order || typeof order !== 'object') {
       return res.status(400).json({ ok: false, error: 'Missing or invalid order payload' });
@@ -33,16 +34,8 @@ export default async function handler(req, res) {
       return res.status(401).json({ ok: false, error: `Unauthorized Telegram Request: ${auth.error}` });
     }
 
-    // Server-managed Sales Chat ID (env var with fallback to constant ID)
-    const serverSalesChatId = process.env.TELEGRAM_SALES_CHAT_ID || '1256184682';
-    const chatIds = [serverSalesChatId];
-
-    if (settings?.salesTelegramChatId && /^\d+$/.test(String(settings.salesTelegramChatId).trim())) {
-      const customId = String(settings.salesTelegramChatId).trim();
-      if (!chatIds.includes(customId)) {
-        chatIds.push(customId);
-      }
-    }
+    // Alert recipients are managed on the server (admin page > Settings). Never trust the client for this.
+    const chatIds = await getAlertChatIds();
 
     const items = Array.isArray(order.items) ? order.items : [];
     const itemsList = items
