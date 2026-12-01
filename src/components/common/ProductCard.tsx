@@ -35,7 +35,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
       className="group bg-white rounded-2xl border border-slate-200/80 shadow-subtle hover:shadow-card hover:border-brand-300 transition-all duration-200 overflow-hidden flex flex-col cursor-pointer active:scale-[0.985]"
     >
       {/* Product Image Container */}
-      <div className="relative aspect-[4/3] w-full bg-gradient-to-b from-slate-100 to-slate-200/50 overflow-hidden">
+      <div className="relative aspect-[4/3] w-full bg-white overflow-hidden">
         {/* Placeholder skeleton before load */}
         {!imageLoaded && !imageError && (
           <div className="absolute inset-0 bg-slate-200 animate-pulse"></div>
@@ -51,7 +51,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
           onError={() => setImageError(true)}
-          className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${
+          className={`w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300 ${
             imageLoaded || imageError ? 'opacity-100' : 'opacity-0'
           }`}
         />

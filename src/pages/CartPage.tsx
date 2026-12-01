@@ -81,11 +81,11 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
               className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-subtle flex gap-3.5 items-center"
             >
               {/* Product Thumbnail */}
-              <div className="w-20 h-20 rounded-xl bg-slate-100 overflow-hidden shrink-0 border border-slate-100">
+              <div className="w-20 h-20 rounded-xl bg-white overflow-hidden shrink-0 border border-slate-100">
                 <img
                   src={product.imageUrl}
                   alt={name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain p-1"
                 />
               </div>
 

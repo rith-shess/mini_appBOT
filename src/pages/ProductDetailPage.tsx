@@ -128,7 +128,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       </div>
 
       {/* Product Image Stage */}
-      <div className="relative aspect-[16/11] w-full rounded-3xl bg-slate-100 overflow-hidden border border-slate-200/80 shadow-card">
+      <div className="relative aspect-[16/11] w-full rounded-3xl bg-white overflow-hidden border border-slate-200/80 shadow-card">
         <img
           src={
             imageError
@@ -137,7 +137,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           }
           alt={productName}
           onError={() => setImageError(true)}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain p-3"
         />
 
         {/* Badges on image */}
@@ -391,8 +391,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 }}
                 className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs cursor-pointer hover:border-brand-300 transition-all"
               >
-                <div className="aspect-[4/3] rounded-xl bg-slate-100 overflow-hidden mb-2">
-                  <img src={rel.imageUrl} alt={rel.name.en} className="w-full h-full object-cover" />
+                <div className="aspect-[4/3] rounded-xl bg-white border border-slate-100 overflow-hidden mb-2">
+                  <img src={rel.imageUrl} alt={rel.name.en} className="w-full h-full object-contain p-1.5" />
                 </div>
                 <h3 className="text-xs font-bold text-navy-900 truncate">
                   {rel.name[language] || rel.name.en}
