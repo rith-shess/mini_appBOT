@@ -42,6 +42,13 @@ function prepareProduct(p) {
   } else if (!/^(https?:\/\/|\/api\/image\?)/.test(product.imageUrl)) {
     return { error: `Product ${p.id}: invalid photo link` };
   }
+  if (product.specifications !== undefined) {
+    if (!Array.isArray(product.specifications) || product.specifications.length > 40) return { error: `Product ${p.id}: too many specifications (max 40)` };
+    const ok = (o) => o && typeof o.en === 'string' && o.en.trim() && o.en.length <= 300 && (o.km === undefined || (typeof o.km === 'string' && o.km.length <= 300));
+    for (const sp of product.specifications) {
+      if (!sp || !ok(sp.key) || !ok(sp.value)) return { error: `Product ${p.id}: each specification needs a name and a value` };
+    }
+  }
   if (JSON.stringify(product).length > MAX_PRODUCT_BYTES) return { error: `Product ${p.id}: too much data` };
   return { product, image };
 }

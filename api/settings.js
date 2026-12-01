@@ -16,6 +16,25 @@ const RULES = {
 };
 const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours' };
 
+const DELIVERY_IDS = ['pickup', 'vet', 'jnt'];
+function cleanDelivery(input) {
+  if (input === undefined || input === null) return { value: undefined };
+  if (typeof input !== 'object') return { error: 'Invalid delivery settings' };
+  const out = {};
+  for (const id of DELIVERY_IDS) {
+    const d = input[id];
+    if (!d) continue;
+    const name = String(d.name ?? '').trim();
+    const subtitle = String(d.subtitle ?? '').trim();
+    const fee = Number(d.fee);
+    if (!name || name.length > 40 || /[<>]/.test(name)) return { error: 'Delivery: please enter a name for each method (max 40 characters).' };
+    if (subtitle.length > 80 || /[<>]/.test(subtitle)) return { error: `${name}: the description is too long (max 80 characters).` };
+    if (!Number.isFinite(fee) || fee < 0 || fee > 1000) return { error: `${name}: the price must be a number between 0 and 1000.` };
+    out[id] = { name, subtitle, fee: Math.round(fee * 100) / 100 };
+  }
+  return { value: out };
+}
+
 function cleanPublic(input) {
   const out = {};
   for (const k of PUBLIC_FIELDS) {
@@ -24,6 +43,9 @@ function cleanPublic(input) {
     if (!RULES[k](v)) return { error: `Please check: ${LABELS[k]}` };
     out[k] = v;
   }
+  const dm = cleanDelivery(input?.deliveryMethods);
+  if (dm.error) return dm;
+  if (dm.value && Object.keys(dm.value).length) out.deliveryMethods = dm.value;
   return { value: out };
 }
 
@@ -66,6 +88,7 @@ export default async function handler(req, res) {
       const s = await readSettings();
       const pub = {};
       for (const k of PUBLIC_FIELDS) if (typeof s.public[k] === 'string' && s.public[k]) pub[k] = s.public[k];
+      if (s.public.deliveryMethods && typeof s.public.deliveryMethods === 'object') pub.deliveryMethods = s.public.deliveryMethods;
       const out = { ok: true, settings: pub };
       if (new URL(req.url || '/', 'http://x').searchParams.get('admin') === '1' && (await hasValidAdminSession(req))) {
         out.alertRecipients = (await resolveRecipients(s.alertRecipients)).map((r) => ({ username: r.username, chatId: r.chatId, connected: !!r.resolvedChatId }));

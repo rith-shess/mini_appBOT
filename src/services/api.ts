@@ -129,9 +129,12 @@ async function loadSharedSettings(): Promise<Partial<CompanySettings> | null> {
     const res = await fetch('/api/settings', { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
-      const picked: Record<string, string> = {};
+      const picked: Record<string, unknown> = {};
       for (const k of ['phoneNumber', 'facebookUrl', 'telegramSupportUser', 'salesTelegramAccount', 'workingHours']) {
         if (json?.settings && typeof json.settings[k] === 'string' && json.settings[k]) picked[k] = json.settings[k];
+      }
+      if (json?.settings?.deliveryMethods && typeof json.settings.deliveryMethods === 'object') {
+        picked.deliveryMethods = json.settings.deliveryMethods;
       }
       value = Object.keys(picked).length ? (picked as Partial<CompanySettings>) : null;
     }
@@ -594,7 +597,18 @@ export const apiService = {
     const local = await this.getLocalSettings();
     if (!USE_MOCK) return local;
     const shared = await loadSharedSettings();
-    return shared ? { ...local, ...shared } : local;
+    if (!shared) return local;
+    const merged: CompanySettings = { ...local, ...shared };
+    if (shared.deliveryMethods) {
+      // delivery name / description / price chosen in /admin > Settings
+      const base = local.deliveryMethods || defaultDeliveryMethods;
+      merged.deliveryMethods = {
+        pickup: { ...base.pickup, ...(shared.deliveryMethods.pickup || {}) },
+        vet: { ...base.vet, ...(shared.deliveryMethods.vet || {}) },
+        jnt: { ...base.jnt, ...(shared.deliveryMethods.jnt || {}) },
+      };
+    }
+    return merged;
   },
 
   async getLocalSettings(): Promise<CompanySettings> {
@@ -615,8 +629,6 @@ export const apiService = {
                 ...defaultDeliveryMethods,
                 ...(parsed.deliveryMethods || {}),
               };
-              if (dm.vet && dm.vet.fee === 1.5) dm.vet.fee = 0;
-              if (dm.jnt && dm.jnt.fee === 1.5) dm.jnt.fee = 0;
               return dm;
             })(),
           };

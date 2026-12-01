@@ -78,8 +78,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
   const jntConfig = deliveryMethods.jnt || defaultDeliveryMethods.jnt;
 
   const activeDeliveryConfig = deliveryMethods[deliveryMethodId] || defaultDeliveryMethods[deliveryMethodId];
-  const rawFee = activeDeliveryConfig?.fee ?? 0;
-  const activeDeliveryFee = rawFee === 1.5 ? 0 : rawFee;
+  const activeDeliveryFee = Math.max(0, Number(activeDeliveryConfig?.fee) || 0);
   const calculatedTotal = subtotal + activeDeliveryFee;
 
   useEffect(() => {
