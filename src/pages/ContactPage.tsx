@@ -115,9 +115,14 @@ export const ContactPage: React.FC = () => {
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               {t.contact.showroomAddress}
             </h3>
-            <p className="text-xs font-semibold text-navy-900 mt-0.5 leading-snug">
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.showroomAddress)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-semibold text-navy-900 hover:text-brand-600 mt-0.5 leading-snug block"
+            >
               {settings.showroomAddress}
-            </p>
+            </a>
             <span className="text-[11px] text-slate-500 block mt-0.5">
               Visit our showroom to test touch screens, scanners & printers in person
             </span>

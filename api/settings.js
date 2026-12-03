@@ -13,8 +13,9 @@ const RULES = {
   telegramSupportUser: (v) => TG_HANDLE.test(v),
   salesTelegramAccount: (v) => TG_HANDLE.test(v),
   workingHours: (v) => v.length <= 150 && !/[<>\u0000-\u001f]/.test(v),
+  showroomAddress: (v) => v.length <= 250 && !/[<>\u0000-\u001f]/.test(v),
 };
-const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours' };
+const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours', showroomAddress: 'Shop address (max 250 characters)' };
 
 const DELIVERY_IDS = ['pickup', 'vet', 'jnt'];
 const IMG_KEY = 'product-images:v1';   // same image store the product photos use; logos get their own keys

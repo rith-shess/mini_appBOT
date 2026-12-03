@@ -61,7 +61,7 @@
 (function () {
   'use strict';
   var DEFAULT_CATS = [{"id":"pos-machines","name":{"en":"POS Machines","km":"ម៉ាស៊ីន POS"},"description":{"en":"Dual-screen touch terminals, Android & Windows POS systems","km":"ម៉ាស៊ីន POS អេក្រង់ Touchscreen ប្រព័ន្ធ Android និង Windows"},"iconName":"Monitor"},{"id":"barcode-scanners","name":{"en":"Barcode Scanners","km":"កាំភ្លើងស្កេនបាកូដ"},"description":{"en":"1D/2D QR code handheld, wireless & omnidirectional scanners","km":"ឧបករណ៍ស្កេនបាកូដ 1D/2D QR code ខ្សែ និង Wireless ឥតខ្សែ"},"iconName":"Scan"},{"id":"receipt-printers","name":{"en":"Receipt Printers","km":"ម៉ាស៊ីនព្រីនវិក្កយបត្រ"},"description":{"en":"80mm & 58mm thermal receipt printers with auto-cutter","km":"ម៉ាស៊ីនព្រីនក្រដាសកម្ដៅ 80mm និង 58mm កាត់ក្រដាសស្វ័យប្រវត្តិ"},"iconName":"Printer"},{"id":"label-printers","name":{"en":"Label Printers","km":"ម៉ាស៊ីនព្រីនផ្លាកបាកូដ"},"description":{"en":"Direct thermal & thermal transfer barcode label printers","km":"ម៉ាស៊ីនព្រីនផ្លាកតម្លៃ និងស្ទីកឃ័របាកូដទំនិញ"},"iconName":"Tag"},{"id":"cash-drawers","name":{"en":"Cash Drawers","km":"កេះដាក់ប្រាក់"},"description":{"en":"Heavy-duty steel cash drawers with RJ11 printer trigger","km":"កេះដាក់ប្រាក់ដែកថែបសុវត្ថិភាពខ្ពស់ ភ្ជាប់ជាមួយម៉ាស៊ីនព្រីន RJ11"},"iconName":"Layers"},{"id":"barcode-labels","name":{"en":"Barcode Labels & Paper","km":"ក្រដាសព្រីន និងផ្លាកបាកូដ"},"description":{"en":"Thermal paper rolls 80x80mm, barcode stickers & ribbons","km":"ក្រដាសកម្ដៅ 80x80mm, 58x50mm និងស្ទីកឃ័រ Sticker បាកូដ"},"iconName":"FileText"},{"id":"pos-accessories","name":{"en":"POS Accessories","km":"គ្រឿងបន្លាស់ និងឧបករណ៍បន្ថែម"},"description":{"en":"Magnetic card readers, customer displays, stands & power bricks","km":"ជើងទម្រម៉ាស៊ីន, អេក្រង់បង្ហាញភ្ញៀវ VFD និងគ្រឿងបន្លាស់"},"iconName":"Wrench"}];
-  var DEFAULT_SETTINGS = { phoneNumber: '+855 (0) 23 999 888 / +855 (0) 12 345 678', facebookUrl: 'https://facebook.com/infoposhardware', telegramSupportUser: 'Skybalsupport', salesTelegramAccount: '@Skybalsupport', workingHours: 'Monday – Saturday: 8:00 AM – 5:30 PM' };
+  var DEFAULT_SETTINGS = { phoneNumber: '+855 (0) 23 999 888 / +855 (0) 12 345 678', facebookUrl: 'https://facebook.com/infoposhardware', telegramSupportUser: 'Skybalsupport', salesTelegramAccount: '@Skybalsupport', workingHours: 'Monday – Saturday: 8:00 AM – 5:30 PM', showroomAddress: 'Building 48, Blvd. Mao Tse Toung, Chamkarmon, Phnom Penh, Cambodia' };
   var DEFAULT_DELIVERY = { pickup: { name: 'Pick Up', subtitle: 'Store Branch Sophea Store', fee: 0 }, vet: { name: 'VET', subtitle: 'វីរៈប៊ុនថាំង', fee: 0 }, jnt: { name: 'J&T EXPRESS', subtitle: 'J&T Express', fee: 0 } };
   var DELIVERY_IDS = ['pickup', 'vet', 'jnt'], DELIVERY_LABEL = { pickup: '1. Pick up at the store', vet: '2. VET delivery', jnt: '3. J&T Express delivery' };
   var ICONS = ['Monitor', 'Scan', 'Printer', 'Tag', 'Layers', 'FileText', 'Wrench'];
@@ -215,7 +215,8 @@
     return '<div class="card pad"><h2>Contact info shown to customers</h2><p class="meta">Shown on the shop Contact page and in the messages the bot sends to customers.</p>' +
       f('s-phone', 'Hotline', s.phoneNumber, '+855 12 345 678') + f('s-fb', 'Facebook page link', s.facebookUrl, 'https://facebook.com/yourpage') +
       f('s-tg', 'Telegram of the sales team', s.salesTelegramAccount, '@YourSalesName', 'The Telegram username customers can message.') +
-      f('s-hours', 'Working hours', s.workingHours, 'Monday – Saturday: 8:00 AM – 5:30 PM') + '</div>' +
+      f('s-hours', 'Working hours', s.workingHours, 'Monday – Saturday: 8:00 AM – 5:30 PM') +
+      f('s-addr', '📍 Shop address / location', s.showroomAddress, 'Street, Sangkat, Khan, Phnom Penh', 'Shown on the shop Contact page. Customers can tap it to open Google Maps.') + '</div>' +
       deliveryCard() +
       '<div class="card"><div class="ch">Who receives order alerts</div><div class="pad" style="padding-bottom:0"><p class="meta" style="margin:0">Each new order is sent to these Telegram accounts. When one of them taps <b>Approve</b> or <b>Reject</b> on the alert, the bot automatically messages the customer. <b>Adding or removing an account here saves immediately.</b></p></div>' +
       '<div class="tw"><table style="min-width:480px"><tr><th>Telegram account</th><th>Status</th><th></th></tr>' + rec + '</table></div>' + waitingHtml() +
@@ -425,7 +426,7 @@
   function captureSettings() {
     if (S.tab !== 'settings' || !$('s-phone')) return;
     S.settings = { phoneNumber: $('s-phone').value.trim(), facebookUrl: $('s-fb').value.trim(), telegramSupportUser: S.settings.telegramSupportUser,
-                   salesTelegramAccount: $('s-tg').value.trim(), workingHours: $('s-hours').value.trim() };
+                   salesTelegramAccount: $('s-tg').value.trim(), workingHours: $('s-hours').value.trim(), showroomAddress: $('s-addr').value.trim() };
     if ($('d-pickup-name')) DELIVERY_IDS.forEach(function (id) { Object.assign(S.delivery[id], { name: $('d-' + id + '-name').value.trim(), subtitle: $('d-' + id + '-sub').value.trim(), fee: $('d-' + id + '-fee').value.trim() }); });
     var h = S.settings.salesTelegramAccount.replace(/^@/, '');
     if (/^[A-Za-z0-9_]{3,32}$/.test(h)) S.settings.telegramSupportUser = h;   // keep both Telegram fields in step
