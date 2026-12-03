@@ -2,9 +2,9 @@
 // GET  /api/settings?admin=1      -> same + alert recipients (admin session only)
 // POST {settings, alertRecipients}-> save (admin session only)
 // POST {action:'test-alert', chatId?} -> sends a test message to the sales account(s)
-import { storeConfigured } from './_store.js';
+import { storeConfigured, redis } from './_store.js';
 import { hasValidAdminSession } from './_admin.js';
-import { readSettings, writeSettings, getAlertChatIds, resolveRecipients, PUBLIC_FIELDS } from './_settings.js';
+import { readSettings, readSettingsStrict, writeSettings, getAlertChatIds, resolveRecipients, PUBLIC_FIELDS } from './_settings.js';
 
 const TG_HANDLE = /^(@?[A-Za-z0-9_]{3,32}|https:\/\/t\.me\/[A-Za-z0-9_\/]{3,64})$/;
 const RULES = {
@@ -17,25 +17,44 @@ const RULES = {
 const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours' };
 
 const DELIVERY_IDS = ['pickup', 'vet', 'jnt'];
-function cleanDelivery(input) {
+const IMG_KEY = 'product-images:v1';   // same image store the product photos use; logos get their own keys
+const LOGO_DATA_RE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const logoKey = (id) => `delivery-logo-${id}`;
+const ownLogoRe = (id) => new RegExp(`^/api/image\\?id=delivery-logo-${id}&v=[a-z0-9]{1,12}$`);
+
+function cleanDelivery(input, current) {
   if (input === undefined || input === null) return { value: undefined };
   if (typeof input !== 'object') return { error: 'Invalid delivery settings' };
-  const out = {};
+  const out = {}, uploads = [], clears = [];
   for (const id of DELIVERY_IDS) {
     const d = input[id];
-    if (!d) continue;
+    const cur = current?.[id]?.logoUrl;
+    const curOwn = typeof cur === 'string' && ownLogoRe(id).test(cur) ? cur : '';
+    if (!d) { if (curOwn) clears.push(id); continue; }   // method no longer saved -> drop its logo too
     const name = String(d.name ?? '').trim();
     const subtitle = String(d.subtitle ?? '').trim();
     const fee = Number(d.fee);
     if (!name || name.length > 40 || /[<>]/.test(name)) return { error: 'Delivery: please enter a name for each method (max 40 characters).' };
     if (subtitle.length > 80 || /[<>]/.test(subtitle)) return { error: `${name}: the description is too long (max 80 characters).` };
     if (!Number.isFinite(fee) || fee < 0 || fee > 1000) return { error: `${name}: the price must be a number between 0 and 1000.` };
-    out[id] = { name, subtitle, fee: Math.round(fee * 100) / 100 };
+    const entry = { name, subtitle, fee: Math.round(fee * 100) / 100 };
+
+    // Logo: not sent = keep the saved one · '' = back to the built-in logo · data URL = new upload
+    const logo = d.logoUrl === undefined ? curOwn : d.logoUrl;
+    if (typeof logo !== 'string') return { error: `${name}: invalid logo` };
+    if (logo === '') { if (curOwn) clears.push(id); }
+    else if (logo.startsWith('data:')) {
+      if (!LOGO_DATA_RE.test(logo) || logo.length > 200 * 1024) return { error: `${name}: the logo must be a PNG, JPG or WebP image under about 150 KB.` };
+      uploads.push({ id, dataUrl: logo });
+      entry.logoUrl = `/api/image?id=${logoKey(id)}&v=${Date.now().toString(36)}`;
+    } else if (ownLogoRe(id).test(logo)) entry.logoUrl = logo;
+    else return { error: `${name}: invalid logo` };
+    out[id] = entry;
   }
-  return { value: out };
+  return { value: out, uploads, clears };
 }
 
-function cleanPublic(input) {
+function cleanPublic(input, currentDm) {
   const out = {};
   for (const k of PUBLIC_FIELDS) {
     const v = typeof input?.[k] === 'string' ? input[k].trim() : '';
@@ -43,10 +62,10 @@ function cleanPublic(input) {
     if (!RULES[k](v)) return { error: `Please check: ${LABELS[k]}` };
     out[k] = v;
   }
-  const dm = cleanDelivery(input?.deliveryMethods);
+  const dm = cleanDelivery(input?.deliveryMethods, currentDm);
   if (dm.error) return dm;
   if (dm.value && Object.keys(dm.value).length) out.deliveryMethods = dm.value;
-  return { value: out };
+  return { value: out, uploads: dm.uploads || [], clears: dm.clears || [] };
 }
 
 const UNAME = /^@?[A-Za-z][A-Za-z0-9_]{4,31}$/;
@@ -80,6 +99,19 @@ async function sendTest(botToken, chatId) {
   }
 }
 
+let botNameCache = { at: 0, name: '' };
+async function getBotUsername(botToken) {
+  if (!botToken) return '';
+  if (botNameCache.name && Date.now() - botNameCache.at < 3600000) return botNameCache.name;
+  try {
+    const j = await (await fetch(`https://api.telegram.org/bot${botToken}/getMe`)).json();
+    if (j.ok && j.result?.username) botNameCache = { at: Date.now(), name: j.result.username };
+  } catch { /* optional */ }
+  return botNameCache.name;
+}
+
+const statusList = async (list) => (await resolveRecipients(list)).map((r) => ({ username: r.username, chatId: r.chatId, connected: !!r.resolvedChatId }));
+
 export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'no-store');
@@ -91,7 +123,9 @@ export default async function handler(req, res) {
       if (s.public.deliveryMethods && typeof s.public.deliveryMethods === 'object') pub.deliveryMethods = s.public.deliveryMethods;
       const out = { ok: true, settings: pub };
       if (new URL(req.url || '/', 'http://x').searchParams.get('admin') === '1' && (await hasValidAdminSession(req))) {
-        out.alertRecipients = (await resolveRecipients(s.alertRecipients)).map((r) => ({ username: r.username, chatId: r.chatId, connected: !!r.resolvedChatId }));
+        out.alertRecipients = await statusList(s.alertRecipients);
+        out.usingDefault = !out.alertRecipients.some((r) => r.connected);   // true = alerts still go to the default account
+        out.botUsername = await getBotUsername(process.env.TELEGRAM_BOT_TOKEN);
       }
       return res.status(200).json(out);
     }
@@ -100,6 +134,15 @@ export default async function handler(req, res) {
     if (!storeConfigured()) return res.status(503).json({ ok: false, error: 'store_not_configured' });
 
     const body = req.body || {};
+    if (body.action === 'set-recipients') {
+      // Saves ONLY the sales accounts. Contact info, delivery prices and everything else stay exactly as saved.
+      const rec = cleanRecipients(body.alertRecipients ?? []);
+      if (rec.error) return res.status(400).json({ ok: false, error: rec.error });
+      const current = await readSettingsStrict();
+      await writeSettings({ ...current, alertRecipients: rec.value });
+      const list = await statusList(rec.value);
+      return res.status(200).json({ ok: true, alertRecipients: list, usingDefault: !list.some((r) => r.connected), botUsername: await getBotUsername(process.env.TELEGRAM_BOT_TOKEN) });
+    }
     if (body.action === 'test-alert') {
       const botToken = process.env.TELEGRAM_BOT_TOKEN;
       if (!botToken) return res.status(500).json({ ok: false, error: 'TELEGRAM_BOT_TOKEN is missing on the server' });
@@ -115,11 +158,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, results: await Promise.all(ids.map((id) => sendTest(botToken, id))) });
     }
 
-    const pub = cleanPublic(body.settings);
+    const current = await readSettingsStrict();   // throws (-> 500) instead of risking an overwrite
+    const pub = cleanPublic(body.settings, current.public.deliveryMethods);
     if (pub.error) return res.status(400).json({ ok: false, error: pub.error });
     const rec = cleanRecipients(body.alertRecipients ?? []);
     if (rec.error) return res.status(400).json({ ok: false, error: rec.error });
+    for (const u of pub.uploads) await redis(['HSET', IMG_KEY, logoKey(u.id), u.dataUrl]);   // logo first, then the link to it
     await writeSettings({ public: pub.value, alertRecipients: rec.value });
+    for (const id of pub.clears) await redis(['HDEL', IMG_KEY, logoKey(id)]);
     return res.status(200).json({ ok: true, settings: pub.value, alertRecipients: rec.value });
   } catch (err) {
     console.error('settings handler error:', err);

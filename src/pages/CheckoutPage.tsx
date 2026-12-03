@@ -60,6 +60,17 @@ const CAMBODIA_PROVINCES = [
   'Banteay Meanchey',
 ];
 
+/** Delivery logo chosen in /admin > Settings; falls back to the built-in drawing when none is set or it fails to load. */
+const DeliveryLogo: React.FC<{ url?: string; name: string; children: React.ReactNode }> = ({ url, name, children }) => {
+  const [broken, setBroken] = React.useState(false);
+  if (!url || broken) return <>{children}</>;
+  return (
+    <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 shadow-xs overflow-hidden p-1">
+      <img src={url} alt={name} onError={() => setBroken(true)} className="w-full h-full object-contain" />
+    </div>
+  );
+};
+
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSuccess }) => {
   const { items, totalAmount, subtotal, deliveryFee, clearCart } = useCart();
   const { language, t } = useTranslation();
@@ -319,9 +330,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
               }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-500 shrink-0 shadow-xs">
-                  <Store className="w-6 h-6 stroke-[1.8]" />
-                </div>
+                <DeliveryLogo url={pickupConfig.logoUrl} name={pickupConfig.name}>
+                  <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-500 shrink-0 shadow-xs">
+                    <Store className="w-6 h-6 stroke-[1.8]" />
+                  </div>
+                </DeliveryLogo>
                 <div className="min-w-0">
                   <div className="font-extrabold text-navy-900 text-sm sm:text-base leading-tight">
                     {pickupConfig.name}
@@ -347,12 +360,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
               }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-[#E85D04] text-white flex flex-col items-center justify-center shrink-0 shadow-xs p-1">
-                  <div className="border border-white/90 rounded px-1 text-[11px] font-black tracking-wider leading-tight">
-                    VET
+                <DeliveryLogo url={vetConfig.logoUrl} name={vetConfig.name}>
+                  <div className="w-12 h-12 rounded-xl bg-[#E85D04] text-white flex flex-col items-center justify-center shrink-0 shadow-xs p-1">
+                    <div className="border border-white/90 rounded px-1 text-[11px] font-black tracking-wider leading-tight">
+                      VET
+                    </div>
+                    <div className="w-7 h-[2px] bg-white/90 mt-0.5 rounded-full" />
                   </div>
-                  <div className="w-7 h-[2px] bg-white/90 mt-0.5 rounded-full" />
-                </div>
+                </DeliveryLogo>
                 <div className="min-w-0">
                   <div className="font-extrabold text-navy-900 text-sm sm:text-base leading-tight">
                     {vetConfig.name}
@@ -378,10 +393,12 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
               }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-[#E60012] text-white flex flex-col items-center justify-center shrink-0 shadow-xs p-1">
-                  <span className="font-black italic text-xs tracking-tighter leading-none">J&T</span>
-                  <span className="text-[7.5px] font-extrabold tracking-widest uppercase scale-90 leading-tight">EXPRESS</span>
-                </div>
+                <DeliveryLogo url={jntConfig.logoUrl} name={jntConfig.name}>
+                  <div className="w-12 h-12 rounded-xl bg-[#E60012] text-white flex flex-col items-center justify-center shrink-0 shadow-xs p-1">
+                    <span className="font-black italic text-xs tracking-tighter leading-none">J&T</span>
+                    <span className="text-[7.5px] font-extrabold tracking-widest uppercase scale-90 leading-tight">EXPRESS</span>
+                  </div>
+                </DeliveryLogo>
                 <div className="min-w-0">
                   <div className="font-extrabold text-navy-900 text-sm sm:text-base leading-tight">
                     {jntConfig.name}

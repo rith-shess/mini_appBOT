@@ -68,7 +68,7 @@
   var PLACEHOLDER = 'https://placehold.co/800x600/0f172a/ffffff?text=POS';
   var DEFAULT_DESC_KM = 'ឧបករណ៍ POS Hardware គុណភាពស្តង់ដារ។';
   var S = { view: 'loading', tab: 'overview', products: [], cats: [], catsRemote: false, search: '', editing: null, isNew: true, draft: null,
-            photo: null, photoInfo: '', msg: null, catForm: null, newId: null, settings: Object.assign({}, DEFAULT_SETTINGS), recipients: [], delivery: null };
+            photo: null, photoInfo: '', msg: null, catForm: null, newId: null, settings: Object.assign({}, DEFAULT_SETTINGS), recipients: [], delivery: null, botUsername: '', usingDefault: false };
   var root = document.getElementById('root');
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -91,9 +91,10 @@
     var r = await Promise.all([api('/api/products'), api('/api/categories'), api('/api/settings?admin=1').catch(function () { return {}; })]);
     S.settings = Object.assign({}, DEFAULT_SETTINGS, r[2].settings || {});
     S.recipients = r[2].alertRecipients || [];
+    S.botUsername = r[2].botUsername || ''; S.usingDefault = !!r[2].usingDefault;
     var dm = (r[2].settings && r[2].settings.deliveryMethods) || {};
     S.delivery = {};
-    DELIVERY_IDS.forEach(function (id) { var d = Object.assign({}, DEFAULT_DELIVERY[id], dm[id] || {}); S.delivery[id] = { name: d.name, subtitle: d.subtitle, fee: String(d.fee) }; });
+    DELIVERY_IDS.forEach(function (id) { var d = Object.assign({}, DEFAULT_DELIVERY[id], dm[id] || {}); S.delivery[id] = { name: d.name, subtitle: d.subtitle, fee: String(d.fee), logoUrl: d.logoUrl || '', logoData: '' }; });
     S.products = r[0].products || [];
     S.catsRemote = (r[1].categories || []).length > 0;
     S.cats = S.catsRemote ? r[1].categories : DEFAULT_CATS.map(function (c, i) { return Object.assign({ order: i }, c); });
@@ -208,7 +209,7 @@
     function f(id, label, val, ph, help) { return '<label for="' + id + '">' + label + '</label><input type="text" id="' + id + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">' + (help ? '<div class="meta" style="margin-top:4px">' + help + '</div>' : ''); }
     var rec = S.recipients.length ? S.recipients.map(function (r) {
       var key = r.username || r.chatId, label = r.username ? '@' + r.username : 'ID ' + r.chatId;
-      var st = r.connected === true ? '<span class="pill">Connected</span>' : r.connected === false ? '<span class="pill off">Waiting for Start</span>' : '<span class="pill off">Save to check</span>';
+      var st = r.connected ? '<span class="pill">Connected</span>' : '<span class="pill off">Waiting for Start</span>';
       return '<tr><td><div class="nm">' + esc(label) + '</div></td><td>' + st + '</td><td><div class="acts"><button data-act="testrec" data-id="' + esc(key) + '">Send test</button><button class="danger" data-act="delrec" data-id="' + esc(key) + '">Remove</button></div></td></tr>';
     }).join('') : '<tr><td colspan="3" class="meta">No sales account added yet. Alerts go to the default account until you add one.</td></tr>';
     return '<div class="card pad"><h2>Contact info shown to customers</h2><p class="meta">Shown on the shop Contact page and in the messages the bot sends to customers.</p>' +
@@ -216,8 +217,8 @@
       f('s-tg', 'Telegram of the sales team', s.salesTelegramAccount, '@YourSalesName', 'The Telegram username customers can message.') +
       f('s-hours', 'Working hours', s.workingHours, 'Monday – Saturday: 8:00 AM – 5:30 PM') + '</div>' +
       deliveryCard() +
-      '<div class="card"><div class="ch">Who receives order alerts</div><div class="pad" style="padding-bottom:0"><p class="meta" style="margin:0">Each new order is sent to these Telegram accounts. When one of them taps <b>Approve</b> or <b>Reject</b> on the alert, the bot automatically messages the customer.</p></div>' +
-      '<div class="tw"><table style="min-width:480px"><tr><th>Telegram account</th><th>Status</th><th></th></tr>' + rec + '</table></div>' +
+      '<div class="card"><div class="ch">Who receives order alerts</div><div class="pad" style="padding-bottom:0"><p class="meta" style="margin:0">Each new order is sent to these Telegram accounts. When one of them taps <b>Approve</b> or <b>Reject</b> on the alert, the bot automatically messages the customer. <b>Adding or removing an account here saves immediately.</b></p></div>' +
+      '<div class="tw"><table style="min-width:480px"><tr><th>Telegram account</th><th>Status</th><th></th></tr>' + rec + '</table></div>' + waitingHtml() +
       '<div class="pad"><label for="r-user" style="margin-top:0">Sales Telegram username</label><input type="text" id="r-user" placeholder="@Skybalsupport" autocapitalize="off" autocomplete="off">' +
       '<div class="meta" style="margin-top:6px">Just type their username. They only need to open your bot and press <b>Start</b> once (Telegram requires this before a bot can message anyone). The status then changes to <b>Connected</b> by itself.</div>' +
       '<div style="margin-top:12px"><button data-act="addrec">+ Add sales account</button></div></div></div>' +
@@ -227,6 +228,45 @@
       '<div style="margin-top:14px"><button class="primary" data-act="changepw">Change password</button></div></div>';
   }
 
+  var DEFAULT_LOGO = { pickup: ['#e0f2fe', '🏬', '#0ea5e9'], vet: ['#E85D04', 'VET', '#fff'], jnt: ['#E60012', 'J&amp;T', '#fff'] };
+  function logoBoxHtml(id) {
+    var d = S.delivery[id], src = d.logoData || d.logoUrl, dl = DEFAULT_LOGO[id];
+    var tile = src ? '<img src="' + esc(src) + '" alt="" style="width:100%;height:100%;object-fit:contain;padding:4px">' : dl[1];
+    var hint = d.logoData ? '<b>New logo ready.</b> Press <b>Save settings</b> to apply it.' : src ? 'Shown on the checkout card.' : 'Using the built-in logo.';
+    return '<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><div style="width:56px;height:56px;border-radius:12px;border:1px solid var(--line);background:' + (src ? '#fff' : dl[0]) + ';color:' + dl[2] + ';font-weight:800;font-size:15px;display:grid;place-items:center;overflow:hidden;flex:none">' + tile + '</div>' +
+      '<div><div class="acts"><button type="button" data-act="dlogo" data-id="' + id + '">' + (src ? 'Change logo' : 'Upload logo') + '</button>' + (src ? '<button type="button" class="danger" data-act="dlogoreset" data-id="' + id + '">Use default</button>' : '') + '</div>' +
+      '<div class="meta" style="margin-top:4px">' + hint + ' A square PNG with a transparent background looks best.</div></div></div><input type="file" id="d-' + id + '-file" accept="image/*" hidden>';
+  }
+  function compressLogo(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type)) return reject(new Error('Please choose an image file (PNG, JPG or WebP).'));
+      var rd = new FileReader();
+      rd.onerror = function () { reject(new Error('Could not read the file.')); };
+      rd.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('This image format is not supported. Try a PNG or JPG.')); };
+        img.onload = function () {
+          var sizes = [256, 192, 128], out = '';
+          for (var i = 0; i < sizes.length; i++) {
+            var k = Math.min(1, sizes[i] / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k)), hh = Math.max(1, Math.round(img.height * k));
+            var cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+            var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, hh);
+            out = cv.toDataURL('image/png');                       // keeps transparency
+            if (out.length > 140 * 1024) { cx.globalCompositeOperation = 'destination-over'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, hh); out = cv.toDataURL('image/jpeg', 0.85); }
+            if (out.length <= 140 * 1024) return resolve(out);
+          }
+          reject(new Error('This logo is too detailed. Please use a simpler or smaller image.'));
+        };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    });
+  }
+  async function setLogo(id, file) {
+    try { var d = await compressLogo(file); S.delivery[id].logoData = d; var b = $('d-' + id + '-logo'); if (b) b.innerHTML = logoBoxHtml(id); }
+    catch (e) { window.alert(e.message); }
+  }
+
   function deliveryCard() {
     if (!S.delivery) return '';
     return '<div class="card pad"><h2>Delivery methods &amp; prices</h2><p class="meta">Set the name and the delivery price (USD) of each method. Use <b>0</b> for free delivery. The price is added to the customer\'s total at checkout.</p>' +
@@ -234,7 +274,8 @@
         var d = S.delivery[id];
         return '<div class="nm" style="margin-top:16px">' + DELIVERY_LABEL[id] + '</div><div class="row3"><div><label for="d-' + id + '-name">Name</label><input type="text" id="d-' + id + '-name" value="' + esc(d.name) + '"></div>' +
           '<div><label for="d-' + id + '-sub">Description</label><input type="text" id="d-' + id + '-sub" value="' + esc(d.subtitle) + '"></div>' +
-          '<div><label for="d-' + id + '-fee">Price (USD)</label><input type="number" id="d-' + id + '-fee" step="0.01" min="0" inputmode="decimal" value="' + esc(d.fee) + '"></div></div>';
+          '<div><label for="d-' + id + '-fee">Price (USD)</label><input type="number" id="d-' + id + '-fee" step="0.01" min="0" inputmode="decimal" value="' + esc(d.fee) + '"></div></div>' +
+          '<div id="d-' + id + '-logo">' + logoBoxHtml(id) + '</div>';
       }).join('') + '</div>';
   }
 
@@ -252,6 +293,16 @@
       '<div id="specs">' + (p.specifications || []).map(specRow).join('') + '</div>' +
       '<datalist id="specNames">' + SPEC_NAMES.map(function (n) { return '<option value="' + n + '">'; }).join('') + '</datalist>' +
       '<div style="margin-top:10px"><button type="button" data-act="addspec">+ Add specification</button></div>';
+  }
+
+  function waitingHtml() {
+    var w = S.recipients.filter(function (r) { return r.connected === false; }), out = '';
+    var link = S.botUsername ? 'https://t.me/' + S.botUsername : '';
+    if (S.recipients.length && S.usingDefault) out += '<div class="msg info" style="margin:12px 16px 0">⚠️ No sales account is connected yet, so new orders are still sent to the <b>default account</b> until one connects.</div>';
+    if (w.length) out += '<div class="pad" style="padding-bottom:0"><div class="meta"><b>' + w.map(function (r) { return esc(r.username ? '@' + r.username : 'ID ' + r.chatId); }).join(', ') + '</b> ' + (w.length > 1 ? 'are' : 'is') +
+      ' waiting. Ask them to open your bot and press <b>Start</b> (or send it any message).' + (link ? ' Link to send them: <code>' + esc(link) + '</code>' : '') + ' It connects by itself, then press <b>Check again</b>.</div>' +
+      '<div style="margin-top:10px"><button data-act="refreshrec">Check again</button></div></div>';
+    return out;
   }
 
   function formHtml() {
@@ -375,7 +426,7 @@
     if (S.tab !== 'settings' || !$('s-phone')) return;
     S.settings = { phoneNumber: $('s-phone').value.trim(), facebookUrl: $('s-fb').value.trim(), telegramSupportUser: S.settings.telegramSupportUser,
                    salesTelegramAccount: $('s-tg').value.trim(), workingHours: $('s-hours').value.trim() };
-    if ($('d-pickup-name')) DELIVERY_IDS.forEach(function (id) { S.delivery[id] = { name: $('d-' + id + '-name').value.trim(), subtitle: $('d-' + id + '-sub').value.trim(), fee: $('d-' + id + '-fee').value.trim() }; });
+    if ($('d-pickup-name')) DELIVERY_IDS.forEach(function (id) { Object.assign(S.delivery[id], { name: $('d-' + id + '-name').value.trim(), subtitle: $('d-' + id + '-sub').value.trim(), fee: $('d-' + id + '-fee').value.trim() }); });
     var h = S.settings.salesTelegramAccount.replace(/^@/, '');
     if (/^[A-Za-z0-9_]{3,32}$/.test(h)) S.settings.telegramSupportUser = h;   // keep both Telegram fields in step
   }
@@ -387,21 +438,41 @@
       var id = DELIVERY_IDS[i], d = S.delivery[id], fee = parseFloat(d.fee === '' ? '0' : d.fee);
       if (!d.name) { setMsg('err', 'Please enter a name for the delivery method "' + DELIVERY_LABEL[id] + '".'); render(); return top(); }
       if (!isFinite(fee) || fee < 0 || fee > 1000) { setMsg('err', 'Please enter a valid price (0 or more) for ' + d.name + '.'); render(); return top(); }
-      dm[id] = { name: d.name, subtitle: d.subtitle, fee: fee };
+      dm[id] = { name: d.name, subtitle: d.subtitle, fee: fee, logoUrl: d.logoData || d.logoUrl || '' };
     }
     try { await api('/api/settings', { settings: Object.assign({}, S.settings, { deliveryMethods: dm }), alertRecipients: S.recipients.map(function (r) { return r.username ? { username: r.username } : { chatId: r.chatId }; }) }); await loadAll(); setMsg('ok', '✅ Settings saved. Customers see the new info right away.'); }
     catch (e) { if (!expired(e)) setMsg('err', e.message); }
     render(); top();
   }
-  function addRec() {
+  function recPayload(list) { return list.map(function (r) { return r.username ? { username: r.username } : { chatId: r.chatId }; }); }
+  async function saveRecipients(list, okMsg) {
+    try {
+      var r = await api('/api/settings', { action: 'set-recipients', alertRecipients: recPayload(list) });
+      S.recipients = r.alertRecipients || []; S.usingDefault = !!r.usingDefault; if (r.botUsername) S.botUsername = r.botUsername;
+      setMsg('ok', okMsg(r.alertRecipients || []));
+    } catch (e) { if (!expired(e)) setMsg('err', 'Could not save: ' + e.message); }
+    render(); top();
+  }
+  async function addRec() {
     captureSettings();
     var u = $('r-user').value.trim().replace(/^@/, '');
     if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(u)) { setMsg('err', 'Please type a valid Telegram username (5-32 letters, numbers or _), for example @Skybalsupport.'); render(); return top(); }
     if (S.recipients.some(function (r) { return (r.username || '').toLowerCase() === u.toLowerCase(); })) { setMsg('err', 'That account is already in the list.'); render(); return top(); }
-    S.recipients = S.recipients.concat([{ username: u, connected: null }]);
-    setMsg('info', 'Added. Press "Save settings" to apply.'); render();
+    await saveRecipients(S.recipients.concat([{ username: u }]), function (l) {
+      var me = l.filter(function (r) { return (r.username || '').toLowerCase() === u.toLowerCase(); })[0];
+      return me && me.connected ? '✅ Saved. @' + u + ' is connected: new orders now go to them.' : '✅ Saved. @' + u + ' is waiting: they must open your bot and press Start once. Until then, orders still go to the default account.';
+    });
   }
-  function delRec(key) { captureSettings(); S.recipients = S.recipients.filter(function (r) { return (r.username || r.chatId) !== key; }); setMsg('info', 'Removed. Press "Save settings" to apply.'); render(); }
+  async function delRec(key) {
+    captureSettings();
+    await saveRecipients(S.recipients.filter(function (r) { return (r.username || r.chatId) !== key; }), function () { return '✅ Removed and saved.'; });
+  }
+  async function refreshRec() {
+    captureSettings();
+    try { var r = await api('/api/settings?admin=1'); S.recipients = r.alertRecipients || []; S.usingDefault = !!r.usingDefault; if (r.botUsername) S.botUsername = r.botUsername; setMsg('info', 'Status updated.'); }
+    catch (e) { if (!expired(e)) setMsg('err', e.message); }
+    render(); top();
+  }
   async function testRec(key) {
     var r0 = S.recipients.filter(function (r) { return (r.username || r.chatId) === key; })[0] || {};
     try {
@@ -438,18 +509,22 @@
     else if (a === 'logout') logout(); else if (a === 'import') importDefaults();
     else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, iconName: 'Monitor' }; setMsg(null); render(); }
     else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName }; setMsg(null); render(); }
+    else if (a === 'dlogo') { $('d-' + id + '-file').click(); }
+    else if (a === 'dlogoreset') { S.delivery[id].logoData = ''; S.delivery[id].logoUrl = ''; $('d-' + id + '-logo').innerHTML = logoBoxHtml(id); }
     else if (a === 'addspec') { $('specs').insertAdjacentHTML('beforeend', specRow()); var rows = document.querySelectorAll('.specrow'); rows[rows.length - 1].querySelector('input').focus(); }
     else if (a === 'delspec') { b.closest('.specrow').remove(); }
-    else if (a === 'savesettings') saveSettings(); else if (a === 'addrec') addRec(); else if (a === 'delrec') delRec(id); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
+    else if (a === 'savesettings') saveSettings(); else if (a === 'addrec') addRec(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
     else if (a === 'savecat') saveCat(); else if (a === 'cancelcat') { S.catForm = null; render(); } else if (a === 'delcat') delCat(id);
   });
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'f-video' && $('ytPrev')) $('ytPrev').innerHTML = ytPreview(e.target.value); });
   document.addEventListener('change', function (e) {
+    var lm = e.target && /^d-(pickup|vet|jnt)-file$/.exec(e.target.id || '');
+    if (lm) { var lf = e.target.files && e.target.files[0]; e.target.value = ''; if (lf) setLogo(lm[1], lf); return; }
     if (e.target && e.target.id === 'file' && e.target.files && e.target.files[0]) { var f = e.target.files[0]; e.target.value = ''; takePhoto(f); }
   });
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
-  window.addEventListener('drop', function (e) { e.preventDefault(); if (S.view !== 'app') return; var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) takePhoto(f); });
-  window.addEventListener('paste', function (e) { if (S.view !== 'app') return; var f = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0]; if (f && /^image\//.test(f.type)) { e.preventDefault(); takePhoto(f); } });
+  window.addEventListener('drop', function (e) { e.preventDefault(); if (S.view !== 'app' || S.tab === 'settings') return; var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) takePhoto(f); });
+  window.addEventListener('paste', function (e) { if (S.view !== 'app' || S.tab === 'settings') return; var f = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0]; if (f && /^image\//.test(f.type)) { e.preventDefault(); takePhoto(f); } });
 
   window.__admin = { S: S };
   init();
