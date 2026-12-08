@@ -12,10 +12,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onContact }) 
 
   return (
     <div
-      className="relative overflow-hidden rounded-3xl border border-slate-500/45 text-white p-5 sm:p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_14px_34px_-10px_rgba(0,0,0,0.6)]"
+      className="relative overflow-hidden rounded-3xl border border-slate-400/50 text-white p-5 sm:p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_14px_34px_-10px_rgba(0,0,0,0.5)]"
       style={{
         background:
-          'linear-gradient(135deg, #090c10 0%, #1b222c 24%, #434d5c 47%, #647082 52%, #252d39 74%, #080b10 100%)',
+          'linear-gradient(135deg, #161b24 0%, #4b5565 18%, #778394 40%, #98a4b5 52%, #687486 72%, #394250 88%, #151a22 100%)',
       }}
     >
       {/* Brushed metallic silver specular sheen */}
@@ -23,11 +23,11 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onContact }) 
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'linear-gradient(115deg, transparent 18%, rgba(255,255,255,0.08) 44%, rgba(226,232,240,0.2) 50%, rgba(255,255,255,0.06) 55%, transparent 78%)',
+            'linear-gradient(115deg, transparent 15%, rgba(255,255,255,0.12) 42%, rgba(241,245,249,0.26) 50%, rgba(255,255,255,0.1) 56%, transparent 82%)',
         }}
       />
-      <div className="absolute -top-20 -right-16 w-64 h-64 rounded-full bg-slate-300/15 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-black/50 blur-2xl pointer-events-none" />
+      <div className="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-slate-200/20 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-20 -left-16 w-48 h-48 rounded-full bg-black/35 blur-2xl pointer-events-none" />
 
       <div className="relative z-10">
         {/* Top pill badge */}
