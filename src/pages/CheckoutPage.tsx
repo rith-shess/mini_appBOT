@@ -87,13 +87,22 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
   const pickupConfig = deliveryMethods.pickup || defaultDeliveryMethods.pickup;
   const vetConfig = deliveryMethods.vet || defaultDeliveryMethods.vet;
   const jntConfig = deliveryMethods.jnt || defaultDeliveryMethods.jnt;
+  const enabledDeliveryCount = [pickupConfig, vetConfig, jntConfig].filter((c) => c.enabled !== false).length;
 
   const activeDeliveryConfig = deliveryMethods[deliveryMethodId] || defaultDeliveryMethods[deliveryMethodId];
   const activeDeliveryFee = Math.max(0, Number(activeDeliveryConfig?.fee) || 0);
   const calculatedTotal = subtotal + activeDeliveryFee;
 
   useEffect(() => {
-    apiService.getSettings().then((s) => setSettings(s));
+    apiService.getSettings().then((s) => {
+      setSettings(s);
+      const dm = s.deliveryMethods || defaultDeliveryMethods;
+      const order: DeliveryMethodId[] = ['pickup', 'vet', 'jnt'];
+      if (dm[deliveryMethodId]?.enabled === false) {
+        const firstEnabled = order.find((id) => dm[id]?.enabled !== false);
+        if (firstEnabled) setDeliveryMethodId(firstEnabled);
+      }
+    });
   }, []);
 
   // Customer form state
@@ -312,11 +321,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
               </span>
               <span>Delivery Method</span>
             </h2>
-            <span className="text-[11px] text-slate-500 font-semibold">3 Choices Available</span>
+            <span className="text-[11px] text-slate-500 font-semibold">
+              {enabledDeliveryCount} {enabledDeliveryCount === 1 ? 'Choice' : 'Choices'} Available
+            </span>
           </div>
 
           <div className="space-y-2.5">
             {/* 1. Pick Up */}
+            {pickupConfig.enabled !== false && (
             <button
               type="button"
               onClick={() => {
@@ -345,8 +357,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
                 </div>
               </div>
             </button>
+            )}
 
             {/* 2. VET */}
+            {vetConfig.enabled !== false && (
             <button
               type="button"
               onClick={() => {
@@ -378,8 +392,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
                 </div>
               </div>
             </button>
+            )}
 
             {/* 3. J&T EXPRESS */}
+            {jntConfig.enabled !== false && (
             <button
               type="button"
               onClick={() => {
@@ -409,6 +425,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
                 </div>
               </div>
             </button>
+            )}
           </div>
         </div>
 

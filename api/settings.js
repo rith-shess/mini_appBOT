@@ -40,10 +40,11 @@ function cleanDelivery(input, current) {
     const name = String(d.name ?? '').trim();
     const subtitle = String(d.subtitle ?? '').trim();
     const fee = Number(d.fee);
+    const enabled = d.enabled !== false;
     if (!name || name.length > 40 || /[<>]/.test(name)) return { error: 'Delivery: please enter a name for each method (max 40 characters).' };
     if (subtitle.length > 80 || /[<>]/.test(subtitle)) return { error: `${name}: the description is too long (max 80 characters).` };
     if (!Number.isFinite(fee) || fee < 0 || fee > 1000) return { error: `${name}: the price must be a number between 0 and 1000.` };
-    const entry = { name, subtitle, fee: Math.round(fee * 100) / 100 };
+    const entry = { name, subtitle, fee: Math.round(fee * 100) / 100, enabled };
 
     // Logo: not sent = keep the saved one · '' = back to the built-in logo · data URL = new upload
     const logo = d.logoUrl === undefined ? curOwn : d.logoUrl;
@@ -56,6 +57,9 @@ function cleanDelivery(input, current) {
     } else if (ownLogoRe(id).test(logo)) entry.logoUrl = logo;
     else return { error: `${name}: invalid logo` };
     out[id] = entry;
+  }
+  if (Object.keys(out).length && !Object.values(out).some((x) => x.enabled)) {
+    return { error: 'Delivery: keep at least one delivery method turned on.' };
   }
   return { value: out, uploads, clears };
 }

@@ -95,7 +95,7 @@
     S.botUsername = r[2].botUsername || ''; S.usingDefault = !!r[2].usingDefault;
     var dm = (r[2].settings && r[2].settings.deliveryMethods) || {};
     S.delivery = {};
-    DELIVERY_IDS.forEach(function (id) { var d = Object.assign({}, DEFAULT_DELIVERY[id], dm[id] || {}); S.delivery[id] = { name: d.name, subtitle: d.subtitle, fee: String(d.fee), logoUrl: d.logoUrl || '', logoData: '' }; });
+    DELIVERY_IDS.forEach(function (id) { var d = Object.assign({}, DEFAULT_DELIVERY[id], dm[id] || {}); S.delivery[id] = { name: d.name, subtitle: d.subtitle, fee: String(d.fee), enabled: d.enabled !== false, logoUrl: d.logoUrl || '', logoData: '' }; });
     S.products = r[0].products || [];
     S.catsRemote = (r[1].categories || []).length > 0;
     S.cats = S.catsRemote ? r[1].categories : DEFAULT_CATS.map(function (c, i) { return Object.assign({ order: i }, c); });
@@ -292,10 +292,16 @@
     return '<div class="card pad"><h2>Delivery methods &amp; prices</h2><p class="meta">Set the name and the delivery price (USD) of each method. Use <b>0</b> for free delivery. The price is added to the customer\'s total at checkout.</p>' +
       DELIVERY_IDS.map(function (id) {
         var d = S.delivery[id];
-        return '<div class="nm" style="margin-top:16px">' + DELIVERY_LABEL[id] + '</div><div class="row3"><div><label for="d-' + id + '-name">Name</label><input type="text" id="d-' + id + '-name" value="' + esc(d.name) + '"></div>' +
+        return '<div style="border-top:1px solid var(--line);padding-top:14px;margin-top:16px;' + (d.enabled ? '' : 'opacity:.6;') + '">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">' +
+          '<div class="nm">' + DELIVERY_LABEL[id] + '</div>' +
+          '<label style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:14px;font-weight:600;color:' + (d.enabled ? 'var(--ok)' : 'var(--muted)') + '">' +
+          '<input type="checkbox" id="d-' + id + '-enabled" data-act="dtoggle" data-id="' + id + '"' + (d.enabled ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--brand)">' +
+          '<span>' + (d.enabled ? 'On (Visible)' : 'Off (Hidden)') + '</span></label></div>' +
+          '<div class="row3"><div><label for="d-' + id + '-name">Name</label><input type="text" id="d-' + id + '-name" value="' + esc(d.name) + '"></div>' +
           '<div><label for="d-' + id + '-sub">Description</label><input type="text" id="d-' + id + '-sub" value="' + esc(d.subtitle) + '"></div>' +
           '<div><label for="d-' + id + '-fee">Price (USD)</label><input type="number" id="d-' + id + '-fee" step="0.01" min="0" inputmode="decimal" value="' + esc(d.fee) + '"></div></div>' +
-          '<div id="d-' + id + '-logo">' + logoBoxHtml(id) + '</div>';
+          '<div id="d-' + id + '-logo">' + logoBoxHtml(id) + '</div></div>';
       }).join('') + '</div>';
   }
 
@@ -450,7 +456,7 @@
                    logoUrl: S.settings.logoUrl || '',
                    phoneNumber: $('s-phone').value.trim(), facebookUrl: $('s-fb').value.trim(), telegramSupportUser: S.settings.telegramSupportUser,
                    salesTelegramAccount: $('s-tg').value.trim(), workingHours: $('s-hours').value.trim(), showroomAddress: $('s-addr').value.trim() };
-    if ($('d-pickup-name')) DELIVERY_IDS.forEach(function (id) { Object.assign(S.delivery[id], { name: $('d-' + id + '-name').value.trim(), subtitle: $('d-' + id + '-sub').value.trim(), fee: $('d-' + id + '-fee').value.trim() }); });
+    if ($('d-pickup-name')) DELIVERY_IDS.forEach(function (id) { Object.assign(S.delivery[id], { name: $('d-' + id + '-name').value.trim(), subtitle: $('d-' + id + '-sub').value.trim(), fee: $('d-' + id + '-fee').value.trim(), enabled: $('d-' + id + '-enabled') ? $('d-' + id + '-enabled').checked : true }); });
     var h = S.settings.salesTelegramAccount.replace(/^@/, '');
     if (/^[A-Za-z0-9_]{3,32}$/.test(h)) S.settings.telegramSupportUser = h;   // keep both Telegram fields in step
   }
@@ -462,7 +468,7 @@
       var id = DELIVERY_IDS[i], d = S.delivery[id], fee = parseFloat(d.fee === '' ? '0' : d.fee);
       if (!d.name) { setMsg('err', 'Please enter a name for the delivery method "' + DELIVERY_LABEL[id] + '".'); render(); return top(); }
       if (!isFinite(fee) || fee < 0 || fee > 1000) { setMsg('err', 'Please enter a valid price (0 or more) for ' + d.name + '.'); render(); return top(); }
-      dm[id] = { name: d.name, subtitle: d.subtitle, fee: fee, logoUrl: d.logoData || d.logoUrl || '' };
+      dm[id] = { name: d.name, subtitle: d.subtitle, fee: fee, enabled: d.enabled !== false, logoUrl: d.logoData || d.logoUrl || '' };
     }
     try { await api('/api/settings', { settings: Object.assign({}, S.settings, { logoUrl: S.shopLogoData || S.settings.logoUrl || '', deliveryMethods: dm }), alertRecipients: S.recipients.map(function (r) { return r.username ? { username: r.username } : { chatId: r.chatId }; }) }); await loadAll(); setMsg('ok', '✅ Settings saved. Customers see the new info right away.'); }
     catch (e) { if (!expired(e)) setMsg('err', e.message); }
@@ -545,6 +551,8 @@
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'f-video' && $('ytPrev')) $('ytPrev').innerHTML = ytPreview(e.target.value); });
   document.addEventListener('change', function (e) {
     if (e.target && e.target.id === 's-logo-file' && e.target.files && e.target.files[0]) { var sf = e.target.files[0]; e.target.value = ''; setShopLogo(sf); return; }
+    var dt = e.target && /^d-(pickup|vet|jnt)-enabled$/.exec(e.target.id || '');
+    if (dt) { captureSettings(); render(); return; }
     var lm = e.target && /^d-(pickup|vet|jnt)-file$/.exec(e.target.id || '');
     if (lm) { var lf = e.target.files && e.target.files[0]; e.target.value = ''; if (lf) setLogo(lm[1], lf); return; }
     if (e.target && e.target.id === 'file' && e.target.files && e.target.files[0]) { var f = e.target.files[0]; e.target.value = ''; takePhoto(f); }
