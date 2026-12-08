@@ -14,14 +14,19 @@ const RULES = {
   salesTelegramAccount: (v) => TG_HANDLE.test(v),
   workingHours: (v) => v.length <= 150 && !/[<>\u0000-\u001f]/.test(v),
   showroomAddress: (v) => v.length <= 250 && !/[<>\u0000-\u001f]/.test(v),
+  companyName: (v) => v.length <= 60 && !/[<>\u0000-\u001f]/.test(v),
+  tagline: (v) => v.length <= 80 && !/[<>\u0000-\u001f]/.test(v),
+  headerBadge: (v) => v.length <= 20 && !/[<>\u0000-\u001f]/.test(v),
 };
-const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours', showroomAddress: 'Shop address (max 250 characters)' };
+const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours', showroomAddress: 'Shop address (max 250 characters)', companyName: 'Shop name (max 60 characters)', tagline: 'Shop tagline (max 80 characters)', headerBadge: 'Header badge (max 20 characters)' };
 
 const DELIVERY_IDS = ['pickup', 'vet', 'jnt'];
 const IMG_KEY = 'product-images:v1';   // same image store the product photos use; logos get their own keys
 const LOGO_DATA_RE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const logoKey = (id) => `delivery-logo-${id}`;
 const ownLogoRe = (id) => new RegExp(`^/api/image\\?id=delivery-logo-${id}&v=[a-z0-9]{1,12}$`);
+const SHOP_LOGO_KEY = 'shop-logo';
+const ownShopLogoRe = /^\/api\/image\?id=shop-logo&v=[a-z0-9]{1,12}$/;
 
 function cleanDelivery(input, current) {
   if (input === undefined || input === null) return { value: undefined };
@@ -55,18 +60,37 @@ function cleanDelivery(input, current) {
   return { value: out, uploads, clears };
 }
 
-function cleanPublic(input, currentDm) {
+function cleanPublic(input, currentPublic) {
+  const currentDm = currentPublic?.deliveryMethods;
   const out = {};
   for (const k of PUBLIC_FIELDS) {
-    const v = typeof input?.[k] === 'string' ? input[k].trim() : '';
+    if (k === 'logoUrl') continue;
+    const raw = input?.[k];
+    if (k === 'headerBadge' && raw === '') { out.headerBadge = ''; continue; }
+    const v = typeof raw === 'string' ? raw.trim() : '';
     if (!v) continue; // empty = use the shop's built-in default
     if (!RULES[k](v)) return { error: `Please check: ${LABELS[k]}` };
     out[k] = v;
   }
+
+  const uploads = [], clears = [];
+  const curShopLogo = typeof currentPublic?.logoUrl === 'string' && ownShopLogoRe.test(currentPublic.logoUrl) ? currentPublic.logoUrl : '';
+  const shopLogo = input?.logoUrl === undefined ? curShopLogo : input.logoUrl;
+  if (typeof shopLogo !== 'string') return { error: 'Shop logo: invalid logo' };
+  if (shopLogo === '') { if (curShopLogo) clears.push(SHOP_LOGO_KEY); }
+  else if (shopLogo.startsWith('data:')) {
+    if (!LOGO_DATA_RE.test(shopLogo) || shopLogo.length > 200 * 1024) return { error: 'Shop logo: the logo must be a PNG, JPG or WebP image under about 150 KB.' };
+    uploads.push({ key: SHOP_LOGO_KEY, dataUrl: shopLogo });
+    out.logoUrl = `/api/image?id=${SHOP_LOGO_KEY}&v=${Date.now().toString(36)}`;
+  } else if (ownShopLogoRe.test(shopLogo)) out.logoUrl = shopLogo;
+  else return { error: 'Shop logo: invalid logo' };
+
   const dm = cleanDelivery(input?.deliveryMethods, currentDm);
   if (dm.error) return dm;
   if (dm.value && Object.keys(dm.value).length) out.deliveryMethods = dm.value;
-  return { value: out, uploads: dm.uploads || [], clears: dm.clears || [] };
+  for (const u of (dm.uploads || [])) uploads.push({ key: logoKey(u.id), dataUrl: u.dataUrl });
+  for (const id of (dm.clears || [])) clears.push(logoKey(id));
+  return { value: out, uploads, clears };
 }
 
 const UNAME = /^@?[A-Za-z][A-Za-z0-9_]{4,31}$/;
@@ -120,7 +144,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const s = await readSettings();
       const pub = {};
-      for (const k of PUBLIC_FIELDS) if (typeof s.public[k] === 'string' && s.public[k]) pub[k] = s.public[k];
+      for (const k of PUBLIC_FIELDS) if (typeof s.public[k] === 'string' && (s.public[k] || k === 'headerBadge')) pub[k] = s.public[k];
       if (s.public.deliveryMethods && typeof s.public.deliveryMethods === 'object') pub.deliveryMethods = s.public.deliveryMethods;
       const out = { ok: true, settings: pub };
       if (new URL(req.url || '/', 'http://x').searchParams.get('admin') === '1' && (await hasValidAdminSession(req))) {
@@ -160,13 +184,13 @@ export default async function handler(req, res) {
     }
 
     const current = await readSettingsStrict();   // throws (-> 500) instead of risking an overwrite
-    const pub = cleanPublic(body.settings, current.public.deliveryMethods);
+    const pub = cleanPublic(body.settings, current.public);
     if (pub.error) return res.status(400).json({ ok: false, error: pub.error });
     const rec = cleanRecipients(body.alertRecipients ?? []);
     if (rec.error) return res.status(400).json({ ok: false, error: rec.error });
-    for (const u of pub.uploads) await redis(['HSET', IMG_KEY, logoKey(u.id), u.dataUrl]);   // logo first, then the link to it
+    for (const u of pub.uploads) await redis(['HSET', IMG_KEY, u.key, u.dataUrl]);   // logo first, then the link to it
     await writeSettings({ public: pub.value, alertRecipients: rec.value });
-    for (const id of pub.clears) await redis(['HDEL', IMG_KEY, logoKey(id)]);
+    for (const key of pub.clears) await redis(['HDEL', IMG_KEY, key]);
     return res.status(200).json({ ok: true, settings: pub.value, alertRecipients: rec.value });
   } catch (err) {
     console.error('settings handler error:', err);

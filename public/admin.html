@@ -61,14 +61,14 @@
 (function () {
   'use strict';
   var DEFAULT_CATS = [{"id":"pos-machines","name":{"en":"POS Machines","km":"ម៉ាស៊ីន POS"},"description":{"en":"Dual-screen touch terminals, Android & Windows POS systems","km":"ម៉ាស៊ីន POS អេក្រង់ Touchscreen ប្រព័ន្ធ Android និង Windows"},"iconName":"Monitor"},{"id":"barcode-scanners","name":{"en":"Barcode Scanners","km":"កាំភ្លើងស្កេនបាកូដ"},"description":{"en":"1D/2D QR code handheld, wireless & omnidirectional scanners","km":"ឧបករណ៍ស្កេនបាកូដ 1D/2D QR code ខ្សែ និង Wireless ឥតខ្សែ"},"iconName":"Scan"},{"id":"receipt-printers","name":{"en":"Receipt Printers","km":"ម៉ាស៊ីនព្រីនវិក្កយបត្រ"},"description":{"en":"80mm & 58mm thermal receipt printers with auto-cutter","km":"ម៉ាស៊ីនព្រីនក្រដាសកម្ដៅ 80mm និង 58mm កាត់ក្រដាសស្វ័យប្រវត្តិ"},"iconName":"Printer"},{"id":"label-printers","name":{"en":"Label Printers","km":"ម៉ាស៊ីនព្រីនផ្លាកបាកូដ"},"description":{"en":"Direct thermal & thermal transfer barcode label printers","km":"ម៉ាស៊ីនព្រីនផ្លាកតម្លៃ និងស្ទីកឃ័របាកូដទំនិញ"},"iconName":"Tag"},{"id":"cash-drawers","name":{"en":"Cash Drawers","km":"កេះដាក់ប្រាក់"},"description":{"en":"Heavy-duty steel cash drawers with RJ11 printer trigger","km":"កេះដាក់ប្រាក់ដែកថែបសុវត្ថិភាពខ្ពស់ ភ្ជាប់ជាមួយម៉ាស៊ីនព្រីន RJ11"},"iconName":"Layers"},{"id":"barcode-labels","name":{"en":"Barcode Labels & Paper","km":"ក្រដាសព្រីន និងផ្លាកបាកូដ"},"description":{"en":"Thermal paper rolls 80x80mm, barcode stickers & ribbons","km":"ក្រដាសកម្ដៅ 80x80mm, 58x50mm និងស្ទីកឃ័រ Sticker បាកូដ"},"iconName":"FileText"},{"id":"pos-accessories","name":{"en":"POS Accessories","km":"គ្រឿងបន្លាស់ និងឧបករណ៍បន្ថែម"},"description":{"en":"Magnetic card readers, customer displays, stands & power bricks","km":"ជើងទម្រម៉ាស៊ីន, អេក្រង់បង្ហាញភ្ញៀវ VFD និងគ្រឿងបន្លាស់"},"iconName":"Wrench"}];
-  var DEFAULT_SETTINGS = { phoneNumber: '+855 (0) 23 999 888 / +855 (0) 12 345 678', facebookUrl: 'https://facebook.com/infoposhardware', telegramSupportUser: 'Skybalsupport', salesTelegramAccount: '@Skybalsupport', workingHours: 'Monday – Saturday: 8:00 AM – 5:30 PM', showroomAddress: 'Building 48, Blvd. Mao Tse Toung, Chamkarmon, Phnom Penh, Cambodia' };
+  var DEFAULT_SETTINGS = { companyName: 'INFO POS', tagline: 'Hardware Solutions', headerBadge: 'PRO', logoUrl: '', phoneNumber: '+855 (0) 23 999 888 / +855 (0) 12 345 678', facebookUrl: 'https://facebook.com/infoposhardware', telegramSupportUser: 'Skybalsupport', salesTelegramAccount: '@Skybalsupport', workingHours: 'Monday – Saturday: 8:00 AM – 5:30 PM', showroomAddress: 'Building 48, Blvd. Mao Tse Toung, Chamkarmon, Phnom Penh, Cambodia' };
   var DEFAULT_DELIVERY = { pickup: { name: 'Pick Up', subtitle: 'Store Branch Sophea Store', fee: 0 }, vet: { name: 'VET', subtitle: 'វីរៈប៊ុនថាំង', fee: 0 }, jnt: { name: 'J&T EXPRESS', subtitle: 'J&T Express', fee: 0 } };
   var DELIVERY_IDS = ['pickup', 'vet', 'jnt'], DELIVERY_LABEL = { pickup: '1. Pick up at the store', vet: '2. VET delivery', jnt: '3. J&T Express delivery' };
   var ICONS = ['Monitor', 'Scan', 'Printer', 'Tag', 'Layers', 'FileText', 'Wrench'];
   var PLACEHOLDER = 'https://placehold.co/800x600/0f172a/ffffff?text=POS';
   var DEFAULT_DESC_KM = 'ឧបករណ៍ POS Hardware គុណភាពស្តង់ដារ។';
   var S = { view: 'loading', tab: 'overview', products: [], cats: [], catsRemote: false, search: '', editing: null, isNew: true, draft: null,
-            photo: null, photoInfo: '', msg: null, catForm: null, newId: null, settings: Object.assign({}, DEFAULT_SETTINGS), recipients: [], delivery: null, botUsername: '', usingDefault: false };
+            photo: null, photoInfo: '', msg: null, catForm: null, newId: null, settings: Object.assign({}, DEFAULT_SETTINGS), shopLogoData: '', recipients: [], delivery: null, botUsername: '', usingDefault: false };
   var root = document.getElementById('root');
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -90,6 +90,7 @@
   async function loadAll() {
     var r = await Promise.all([api('/api/products'), api('/api/categories'), api('/api/settings?admin=1').catch(function () { return {}; })]);
     S.settings = Object.assign({}, DEFAULT_SETTINGS, r[2].settings || {});
+    S.shopLogoData = '';
     S.recipients = r[2].alertRecipients || [];
     S.botUsername = r[2].botUsername || ''; S.usingDefault = !!r[2].usingDefault;
     var dm = (r[2].settings && r[2].settings.deliveryMethods) || {};
@@ -212,7 +213,12 @@
       var st = r.connected ? '<span class="pill">Connected</span>' : '<span class="pill off">Waiting for Start</span>';
       return '<tr><td><div class="nm">' + esc(label) + '</div></td><td>' + st + '</td><td><div class="acts"><button data-act="testrec" data-id="' + esc(key) + '">Send test</button><button class="danger" data-act="delrec" data-id="' + esc(key) + '">Remove</button></div></td></tr>';
     }).join('') : '<tr><td colspan="3" class="meta">No sales account added yet. Alerts go to the default account until you add one.</td></tr>';
-    return '<div class="card pad"><h2>Contact info shown to customers</h2><p class="meta">Shown on the shop Contact page and in the messages the bot sends to customers.</p>' +
+    return '<div class="card pad"><h2>Shop Logo &amp; Name</h2><p class="meta">Shown in the top header bar of your store.</p>' +
+      '<div id="s-logo-box">' + shopLogoBoxHtml() + '</div>' +
+      '<div class="row"><div>' + f('s-name', 'Shop name', s.companyName, 'INFO POS') + '</div>' +
+      '<div>' + f('s-badge', 'Header badge (optional)', s.headerBadge, 'PRO (leave empty to hide)') + '</div></div>' +
+      f('s-tagline', 'Tagline / subtitle', s.tagline, 'Hardware Solutions') + '</div>' +
+      '<div class="card pad"><h2>Contact info shown to customers</h2><p class="meta">Shown on the shop Contact page and in the messages the bot sends to customers.</p>' +
       f('s-phone', 'Hotline', s.phoneNumber, '+855 12 345 678') + f('s-fb', 'Facebook page link', s.facebookUrl, 'https://facebook.com/yourpage') +
       f('s-tg', 'Telegram of the sales team', s.salesTelegramAccount, '@YourSalesName', 'The Telegram username customers can message.') +
       f('s-hours', 'Working hours', s.workingHours, 'Monday – Saturday: 8:00 AM – 5:30 PM') +
@@ -265,6 +271,19 @@
   }
   async function setLogo(id, file) {
     try { var d = await compressLogo(file); S.delivery[id].logoData = d; var b = $('d-' + id + '-logo'); if (b) b.innerHTML = logoBoxHtml(id); }
+    catch (e) { window.alert(e.message); }
+  }
+  function shopLogoBoxHtml() {
+    var src = S.shopLogoData || S.settings.logoUrl;
+    var initials = esc(((S.settings.companyName || 'INFO POS').trim().slice(0, 2) || 'IP').toUpperCase());
+    var tile = src ? '<img src="' + esc(src) + '" alt="" style="width:100%;height:100%;object-fit:contain;padding:4px">' : initials;
+    var hint = S.shopLogoData ? '<b>New logo ready.</b> Press <b>Save settings</b> to apply it.' : src ? 'Shown in the shop header.' : 'Using default initials (' + initials + ').';
+    return '<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><div style="width:56px;height:56px;border-radius:12px;border:1px solid var(--line);background:' + (src ? '#fff' : 'linear-gradient(135deg,#0b1f3f,#0a6cf0)') + ';color:#fff;font-weight:800;font-size:18px;display:grid;place-items:center;overflow:hidden;flex:none">' + tile + '</div>' +
+      '<div><div class="acts"><button type="button" data-act="slogo">' + (src ? 'Change logo' : 'Upload logo') + '</button>' + (src ? '<button type="button" class="danger" data-act="slogoreset">Use default</button>' : '') + '</div>' +
+      '<div class="meta" style="margin-top:4px">' + hint + ' A square PNG or JPG looks best.</div></div></div><input type="file" id="s-logo-file" accept="image/*" hidden>';
+  }
+  async function setShopLogo(file) {
+    try { var d = await compressLogo(file); S.shopLogoData = d; var b = $('s-logo-box'); if (b) b.innerHTML = shopLogoBoxHtml(); }
     catch (e) { window.alert(e.message); }
   }
 
@@ -425,7 +444,11 @@
 
   function captureSettings() {
     if (S.tab !== 'settings' || !$('s-phone')) return;
-    S.settings = { phoneNumber: $('s-phone').value.trim(), facebookUrl: $('s-fb').value.trim(), telegramSupportUser: S.settings.telegramSupportUser,
+    S.settings = { companyName: $('s-name') ? $('s-name').value.trim() : S.settings.companyName,
+                   headerBadge: $('s-badge') ? $('s-badge').value.trim() : S.settings.headerBadge,
+                   tagline: $('s-tagline') ? $('s-tagline').value.trim() : S.settings.tagline,
+                   logoUrl: S.settings.logoUrl || '',
+                   phoneNumber: $('s-phone').value.trim(), facebookUrl: $('s-fb').value.trim(), telegramSupportUser: S.settings.telegramSupportUser,
                    salesTelegramAccount: $('s-tg').value.trim(), workingHours: $('s-hours').value.trim(), showroomAddress: $('s-addr').value.trim() };
     if ($('d-pickup-name')) DELIVERY_IDS.forEach(function (id) { Object.assign(S.delivery[id], { name: $('d-' + id + '-name').value.trim(), subtitle: $('d-' + id + '-sub').value.trim(), fee: $('d-' + id + '-fee').value.trim() }); });
     var h = S.settings.salesTelegramAccount.replace(/^@/, '');
@@ -441,7 +464,7 @@
       if (!isFinite(fee) || fee < 0 || fee > 1000) { setMsg('err', 'Please enter a valid price (0 or more) for ' + d.name + '.'); render(); return top(); }
       dm[id] = { name: d.name, subtitle: d.subtitle, fee: fee, logoUrl: d.logoData || d.logoUrl || '' };
     }
-    try { await api('/api/settings', { settings: Object.assign({}, S.settings, { deliveryMethods: dm }), alertRecipients: S.recipients.map(function (r) { return r.username ? { username: r.username } : { chatId: r.chatId }; }) }); await loadAll(); setMsg('ok', '✅ Settings saved. Customers see the new info right away.'); }
+    try { await api('/api/settings', { settings: Object.assign({}, S.settings, { logoUrl: S.shopLogoData || S.settings.logoUrl || '', deliveryMethods: dm }), alertRecipients: S.recipients.map(function (r) { return r.username ? { username: r.username } : { chatId: r.chatId }; }) }); await loadAll(); setMsg('ok', '✅ Settings saved. Customers see the new info right away.'); }
     catch (e) { if (!expired(e)) setMsg('err', e.message); }
     render(); top();
   }
@@ -510,6 +533,8 @@
     else if (a === 'logout') logout(); else if (a === 'import') importDefaults();
     else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, iconName: 'Monitor' }; setMsg(null); render(); }
     else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName }; setMsg(null); render(); }
+    else if (a === 'slogo') { $('s-logo-file').click(); }
+    else if (a === 'slogoreset') { S.shopLogoData = ''; S.settings.logoUrl = ''; $('s-logo-box').innerHTML = shopLogoBoxHtml(); }
     else if (a === 'dlogo') { $('d-' + id + '-file').click(); }
     else if (a === 'dlogoreset') { S.delivery[id].logoData = ''; S.delivery[id].logoUrl = ''; $('d-' + id + '-logo').innerHTML = logoBoxHtml(id); }
     else if (a === 'addspec') { $('specs').insertAdjacentHTML('beforeend', specRow()); var rows = document.querySelectorAll('.specrow'); rows[rows.length - 1].querySelector('input').focus(); }
@@ -519,6 +544,7 @@
   });
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'f-video' && $('ytPrev')) $('ytPrev').innerHTML = ytPreview(e.target.value); });
   document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 's-logo-file' && e.target.files && e.target.files[0]) { var sf = e.target.files[0]; e.target.value = ''; setShopLogo(sf); return; }
     var lm = e.target && /^d-(pickup|vet|jnt)-file$/.exec(e.target.id || '');
     if (lm) { var lf = e.target.files && e.target.files[0]; e.target.value = ''; if (lf) setLogo(lm[1], lf); return; }
     if (e.target && e.target.id === 'file' && e.target.files && e.target.files[0]) { var f = e.target.files[0]; e.target.value = ''; takePhoto(f); }
