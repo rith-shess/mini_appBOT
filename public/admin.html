@@ -229,6 +229,8 @@
       '<div class="pad"><label for="r-user" style="margin-top:0">Sales Telegram username</label><input type="text" id="r-user" placeholder="@Skybalsupport" autocapitalize="off" autocomplete="off">' +
       '<div class="meta" style="margin-top:6px">Just type their username. They only need to open your bot and press <b>Start</b> once (Telegram requires this before a bot can message anyone). The status then changes to <b>Connected</b> by itself.</div>' +
       '<div style="margin-top:12px"><button data-act="addrec">+ Add sales account</button></div></div></div>' +
+      '<div class="card pad"><h2>Database Backup</h2><p class="meta">Download a full copy of your products, photos, logos, categories, settings, and sales accounts as a single JSON file.</p>' +
+      '<button type="button" class="primary" data-act="downloadbackup">⬇ Download Full Backup (.json)</button></div>' +
       '<div class="card pad"><h2>Change admin password</h2><p class="meta">Other devices will be logged out. This browser stays logged in.</p>' +
       '<label for="p-cur">Current password</label><input type="password" id="p-cur" autocomplete="current-password">' +
       '<div class="row"><div><label for="p-new">New password (8+ characters)</label><input type="password" id="p-new" autocomplete="new-password"></div><div><label for="p-new2">Repeat new password</label><input type="password" id="p-new2" autocomplete="new-password"></div></div>' +
@@ -545,7 +547,7 @@
     else if (a === 'dlogoreset') { S.delivery[id].logoData = ''; S.delivery[id].logoUrl = ''; $('d-' + id + '-logo').innerHTML = logoBoxHtml(id); }
     else if (a === 'addspec') { $('specs').insertAdjacentHTML('beforeend', specRow()); var rows = document.querySelectorAll('.specrow'); rows[rows.length - 1].querySelector('input').focus(); }
     else if (a === 'delspec') { b.closest('.specrow').remove(); }
-    else if (a === 'savesettings') saveSettings(); else if (a === 'addrec') addRec(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
+    else if (a === 'savesettings') saveSettings(); else if (a === 'downloadbackup') { window.location.href = '/api/backup'; } else if (a === 'addrec') addRec(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
     else if (a === 'savecat') saveCat(); else if (a === 'cancelcat') { S.catForm = null; render(); } else if (a === 'delcat') delCat(id);
   });
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'f-video' && $('ytPrev')) $('ytPrev').innerHTML = ytPreview(e.target.value); });
