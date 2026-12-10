@@ -116,10 +116,14 @@ export const ContactPage: React.FC = () => {
               {t.contact.showroomAddress}
             </h3>
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.showroomAddress)}`}
+              href={
+                /^https?:\/\//i.test(settings.showroomAddress.trim())
+                  ? settings.showroomAddress.trim()
+                  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.showroomAddress)}`
+              }
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs font-semibold text-navy-900 hover:text-brand-600 mt-0.5 leading-snug block"
+              className="text-xs font-semibold text-navy-900 hover:text-brand-600 mt-0.5 leading-snug block break-words"
             >
               {settings.showroomAddress}
             </a>

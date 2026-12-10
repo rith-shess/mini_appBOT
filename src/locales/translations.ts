@@ -81,6 +81,7 @@ export const translations = {
       relatedProducts: 'Related Products',
       readyToShip: 'Ready to Ship',
       selectQuantity: 'Select Quantity',
+      specialPrice: 'Special Price',
     },
     cart: {
       title: 'Shopping Cart',
@@ -95,6 +96,12 @@ export const translations = {
     checkout: {
       title: 'Secure Checkout',
       subtitle: 'Provide your delivery and payment details',
+      deliveryMethodTitle: 'Delivery Method',
+      choiceAvailable: 'Choice Available',
+      choicesAvailable: 'Choices Available',
+      pickupNotice: 'Store pickup selected. Please provide your contact phone above so our branch staff can notify you when your hardware order is prepared.',
+      storeLocationLabel: 'Store Location',
+      openStoreMap: 'View Store on Google Maps',
       customerInfo: 'Customer Information',
       fullName: 'Full Name',
       fullNamePlaceholder: 'e.g. Sokha Chan',
@@ -248,6 +255,7 @@ export const translations = {
       relatedProducts: 'ទំនិញដែលពាក់ព័ន្ធ',
       readyToShip: 'រួចរាល់សម្រាប់ផ្ញើជូន',
       selectQuantity: 'ជ្រើសរើសចំនួន',
+      specialPrice: 'តម្លៃពិសេស',
     },
     cart: {
       title: 'កន្ត្រកទំនិញ',
@@ -262,6 +270,12 @@ export const translations = {
     checkout: {
       title: 'ការទូទាត់ប្រាក់',
       subtitle: 'សូមបំពេញព័ត៌មានដឹកជញ្ជូន និងការទូទាត់',
+      deliveryMethodTitle: 'វិធីសាស្ត្រដឹកជញ្ជូន',
+      choiceAvailable: 'ជម្រើសដែលមាន',
+      choicesAvailable: 'ជម្រើសដែលមាន',
+      pickupNotice: 'ជ្រើសរើសមកយកនៅហាង។ សូមផ្តល់លេខទូរស័ព្ទទំនាក់ទំនងខាងលើ ដើម្បីឱ្យបុគ្គលិកយើងទាក់ទងជូនដំណឹងពេលរៀបចំទំនិញរួចរាល់។',
+      storeLocationLabel: 'ទីតាំងហាង',
+      openStoreMap: 'បើកមើលទីតាំងហាងលើ Google Maps',
       customerInfo: 'ព័ត៌មានអតិថិជន',
       fullName: 'ឈ្មោះពេញ',
       fullNamePlaceholder: 'ឧទាហរណ៍៖ ចាន់ សុខា',

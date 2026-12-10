@@ -319,10 +319,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
               <span className="w-5 h-5 rounded-full bg-navy-900 text-white text-[10px] flex items-center justify-center font-bold">
                 1
               </span>
-              <span>Delivery Method</span>
+              <span>{t.checkout.deliveryMethodTitle}</span>
             </h2>
             <span className="text-[11px] text-slate-500 font-semibold">
-              {enabledDeliveryCount} {enabledDeliveryCount === 1 ? 'Choice' : 'Choices'} Available
+              {enabledDeliveryCount} {enabledDeliveryCount === 1 ? t.checkout.choiceAvailable : t.checkout.choicesAvailable}
             </span>
           </div>
 
@@ -470,11 +470,37 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
             {deliveryMethodId === 'pickup' ? (
               <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200/80 text-sky-900 text-xs flex items-start gap-2.5">
                 <Store className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold text-navy-900">{pickupConfig.name}: {pickupConfig.subtitle}</div>
-                  <div className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                    Store pickup selected. Please provide your contact phone above so our branch staff can notify you when your hardware order is prepared.
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div>
+                    <div className="font-bold text-navy-900">{pickupConfig.name}: {pickupConfig.subtitle}</div>
+                    <div className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                      {t.checkout.pickupNotice}
+                    </div>
                   </div>
+                  {settings.showroomAddress && (
+                    <div className="pt-2 border-t border-sky-200/70">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        <span>{t.checkout.storeLocationLabel}</span>
+                      </div>
+                      <div className="text-[11px] font-medium text-navy-900 mt-0.5 break-words">
+                        {settings.showroomAddress}
+                      </div>
+                      <a
+                        href={
+                          /^https?:\/\//i.test(settings.showroomAddress.trim())
+                            ? settings.showroomAddress.trim()
+                            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.showroomAddress)}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-brand-600 hover:text-brand-700 underline underline-offset-2"
+                      >
+                        <span>{t.checkout.openStoreMap}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (

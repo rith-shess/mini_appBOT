@@ -197,7 +197,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </span>
             )}
             <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Tax Included
+              {t.product.specialPrice}
             </span>
           </div>
         </div>
