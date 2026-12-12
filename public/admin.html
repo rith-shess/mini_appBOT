@@ -20,6 +20,7 @@
     --shadow:0 2px 14px rgba(0,0,0,.28);
   }
   * { box-sizing:border-box; }
+  html, body { overflow-x:hidden; }
   body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
   .app { display:flex; min-height:100vh; }
 
@@ -58,33 +59,53 @@
   .drawer-bg { display:none; }
   .mclose { display:none; margin-left:auto; padding:6px 10px; font-size:15px; border-radius:9px; }
 
+  .m-list { display:none; }
+  .m-card { padding:13px 14px; border-bottom:1px solid var(--line); }
+  .m-card:last-child { border-bottom:0; }
+  .m-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .m-mid { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; font-size:12.5px; color:var(--muted); }
+  .m-bot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
+
   @media (max-width:900px) {
     .app { flex-direction:column; }
-    .mbar { display:flex; align-items:center; justify-content:space-between; gap:10px; position:sticky; top:0; z-index:25; background:var(--card); border-bottom:1px solid var(--line); padding:10px 14px; }
-    .mbar-l { display:flex; align-items:center; gap:10px; min-width:0; }
-    .mbtn { position:relative; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; font-size:20px; border-radius:11px; flex:none; }
+    .mbar { display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:25; background:var(--card); border-bottom:1px solid var(--line); padding:10px 12px; }
+    .mbar-l { display:flex; align-items:center; gap:9px; min-width:0; flex:1; }
+    .mbtn { position:relative; display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; padding:0; font-size:19px; border-radius:10px; flex:none; }
     .mbtn .mdot { position:absolute; top:5px; right:5px; width:8px; height:8px; border-radius:50%; background:var(--warn); }
-    .mbar-title { font-size:16px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .mbar-r button { padding:8px 11px; font-size:12.5px; white-space:nowrap; }
+    .mbar-title { font-size:15.5px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .mbar-r button { padding:8px 10px; font-size:12px; white-space:nowrap; }
     .drawer-bg { display:none; position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:35; backdrop-filter:blur(2px); }
     .drawer-bg.open { display:block; }
     .side { position:fixed; top:0; left:0; bottom:0; width:272px; max-width:84vw; height:100vh; z-index:40; transform:translateX(-105%); transition:transform .22s ease; box-shadow:0 20px 50px rgba(0,0,0,.25); }
     .side.open { transform:translateX(0); }
     .mclose { display:inline-flex; align-items:center; justify-content:center; }
-    .head { position:static; padding:12px 14px; }
+    .head { position:static; padding:10px 12px; }
     .head h1, .head .head-r > button.primary { display:none; }
     .head-r { width:100%; }
     .gsearch { width:100%; }
-    .content { padding:14px 12px 32px; }
-    .card { border-radius:14px; margin-bottom:14px; }
+    .content { padding:12px 12px 32px; }
+    .card { border-radius:14px; margin-bottom:12px; }
     .pad { padding:14px; }
-    .ch { padding:13px 14px; }
-    .stat { padding:14px; }
-    .stat b { font-size:22px; }
-    .toolbar { flex-direction:column; align-items:stretch; }
+    .ch { padding:12px 14px; font-size:14.5px; }
+    .toolbar { flex-direction:column; align-items:stretch; gap:8px; margin-bottom:12px; }
+    .pills { flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; -webkit-overflow-scrolling:touch; }
+    .pillbtn { white-space:nowrap; flex:none; padding:6px 11px; font-size:12.5px; }
     .acts { flex-wrap:wrap; }
     th, td { padding:10px 12px; font-size:13px; }
     input[type=text], input[type=number], input[type=password], input[type=url], select, textarea { font-size:16px; }
+  }
+  @media (max-width:640px) {
+    .stats { grid-template-columns:repeat(2,1fr) !important; gap:10px !important; margin-bottom:12px !important; }
+    .stat { padding:12px !important; gap:8px !important; }
+    .stat small { font-size:11px; margin-bottom:4px; }
+    .stat b { font-size:19px !important; line-height:1.15; }
+    .stat .subline { font-size:11px; margin-top:4px; }
+    .stat .ic { width:34px; height:34px; font-size:16px; border-radius:9px; }
+    .donut-wrap { width:160px; height:160px; }
+    .donut-wrap svg { width:160px; height:160px; }
+    .donut-center b { font-size:23px; }
+    .tw.m-hide { display:none; }
+    .m-list { display:block; }
   }
 
   /* Cards & KPI Grid */
@@ -486,6 +507,16 @@
         }).join('')
       : '<tr><td colspan="5" class="meta">No orders recorded in this period yet. New customer orders appear here automatically.</td></tr>';
 
+    var mOrderRows = recentOrders.length
+      ? recentOrders.map(function (o) {
+          return '<div class="m-card" data-act="vieworder" data-id="' + esc(o.orderNumber) + '">' +
+            '<div class="m-top"><span class="ordtag">#' + esc(o.orderNumber) + '</span>' + statusPill(o.paymentVerificationStatus) + '</div>' +
+            '<div class="m-mid"><span class="nm" style="color:var(--text)">' + esc(o.customer && o.customer.fullName || 'Customer') + '</span><span>' + esc(fmtDate(o.createdAt)) + '</span></div>' +
+            '<div class="m-bot"><b style="font-size:15px;color:' + (o.paymentVerificationStatus === 'rejected' ? 'var(--off)' : 'var(--brand-ink)') + '">' + money(o.totalAmount) + '</b><button data-act="vieworder" data-id="' + esc(o.orderNumber) + '">View</button></div>' +
+            '</div>';
+        }).join('')
+      : '<div class="m-card meta">No orders recorded in this period yet.</div>';
+
     return emptyBanner() + rangeBarHtml() +
       '<div class="stats">' +
       kpi('Total Orders', list.length + ' orders', pending.length + ' pending review', '🧾', '#eaf8ef') +
@@ -503,7 +534,8 @@
       donutSvg(verified.length, pending.length, rejected.length) +
       '</div></div>' +
       '<div class="card"><div class="ch"><span>Orders history</span><button class="link" data-tab="orders">more &gt;</button></div>' +
-      '<div class="tw"><table style="min-width:520px"><tr><th>Order number</th><th>Status</th><th>Customer &amp; Date</th><th>Amount</th><th></th></tr>' + orderRows + '</table></div></div>' +
+      '<div class="tw m-hide"><table style="min-width:520px"><tr><th>Order number</th><th>Status</th><th>Customer &amp; Date</th><th>Amount</th><th></th></tr>' + orderRows + '</table></div>' +
+      '<div class="m-list">' + mOrderRows + '</div></div>' +
       '</div>';
   }
 
@@ -532,10 +564,24 @@
         '</div></td></tr>';
     }).join('') : '<tr><td colspan="6" class="meta">No matching orders found.</td></tr>';
 
+    var mRows = list.length ? list.map(function (o) {
+      var st = o.paymentVerificationStatus;
+      return '<div class="m-card" data-act="vieworder" data-id="' + esc(o.orderNumber) + '">' +
+        '<div class="m-top"><span class="ordtag">#' + esc(o.orderNumber) + '</span>' + statusPill(st) + '</div>' +
+        '<div class="m-mid"><span class="nm" style="color:var(--text)">' + esc(o.customer && o.customer.fullName || 'Customer') + ' · ' + esc(o.customer && o.customer.phoneNumber || '') + '</span><span>' + esc(fmtDate(o.createdAt)) + '</span></div>' +
+        '<div class="m-mid"><span>' + esc(o.deliveryMethod || 'Pick Up') + '</span><span>' + esc(pmName(o.paymentMethod)) + '</span></div>' +
+        '<div class="m-bot" onclick="event.stopPropagation()"><b style="font-size:15px">' + money(o.totalAmount) + '</b><div class="acts">' +
+        (st !== 'verified' ? '<button data-act="ordstatus" data-st="verified" data-id="' + esc(o.orderNumber) + '">✓ Approve</button>' : '') +
+        (st !== 'rejected' ? '<button class="danger" data-act="ordstatus" data-st="rejected" data-id="' + esc(o.orderNumber) + '">✕ Reject</button>' : '') +
+        '<button class="danger" data-act="delorder" data-id="' + esc(o.orderNumber) + '">Delete</button>' +
+        '</div></div></div>';
+    }).join('') : '<div class="m-card meta">No matching orders found.</div>';
+
     return '<div class="toolbar"><div class="pills">' +
       filters.map(function (f) { return '<button class="pillbtn' + (S.orderFilter === f[0] ? ' on' : '') + '" data-of="' + f[0] + '">' + f[1] + '</button>'; }).join('') +
       '</div><button data-act="refreshdata">↻ Refresh</button></div>' +
-      '<div class="card"><div class="tw"><table><tr><th>Order</th><th>Customer</th><th>Delivery &amp; Payment</th><th>Amount</th><th>Status</th><th>Actions</th></tr>' + rowsHtml + '</table></div></div>';
+      '<div class="card"><div class="tw m-hide"><table><tr><th>Order</th><th>Customer</th><th>Delivery &amp; Payment</th><th>Amount</th><th>Status</th><th>Actions</th></tr>' + rowsHtml + '</table></div>' +
+      '<div class="m-list">' + mRows + '</div></div>';
   }
 
   function customersTab() {
@@ -555,8 +601,15 @@
         '<td>' + esc(fmtDate(c.lastOrderAt)) + '</td></tr>';
     }).join('') : '<tr><td colspan="6" class="meta">No customers yet. Customers are added automatically when they place an order.</td></tr>';
 
+    var mCust = list.length ? list.map(function (c) {
+      return '<div class="m-card"><div class="m-top"><span class="nm">' + esc(c.fullName) + '</span><b style="color:var(--brand-ink)">' + money(c.totalSpent) + '</b></div>' +
+        '<div class="m-mid"><span>' + esc(c.phoneNumber || '—') + '</span><span>' + esc(c.provinceOrCity || '—') + '</span></div>' +
+        '<div class="m-mid"><span>' + c.ordersCount + ' orders (' + c.verifiedCount + ' paid)</span><span>' + esc(fmtDate(c.lastOrderAt)) + '</span></div></div>';
+    }).join('') : '<div class="m-card meta">No customers yet.</div>';
+
     return '<div class="card"><div class="ch"><span>Customers (' + list.length + ')</span><button data-act="refreshdata">↻ Refresh</button></div>' +
-      '<div class="tw"><table><tr><th>Customer</th><th>Phone</th><th>Location</th><th>Orders</th><th>Total Spent</th><th>Last Order</th></tr>' + rowsHtml + '</table></div></div>';
+      '<div class="tw m-hide"><table><tr><th>Customer</th><th>Phone</th><th>Location</th><th>Orders</th><th>Total Spent</th><th>Last Order</th></tr>' + rowsHtml + '</table></div>' +
+      '<div class="m-list">' + mCust + '</div></div>';
   }
 
   function reportsTab() {
@@ -666,7 +719,18 @@
   function productsTab() {
     var q = S.search.trim().toLowerCase();
     var list = S.products.filter(function (p) { return !q || String(p.name && p.name.en).toLowerCase().indexOf(q) !== -1 || String(p.sku || '').toLowerCase().indexOf(q) !== -1; });
-    return emptyBanner() + '<div class="card"><div class="tw"><table>' + thead(true) + rows(list, true) + '</table></div></div><p class="meta">Tip: drop a photo anywhere on this page to start a new product.</p>';
+    var mProds = list.length ? list.map(function (p) {
+      var out = p.isAvailable === false || Number(p.stockCount) <= 0;
+      return '<div class="m-card"><div style="display:flex;gap:12px;align-items:center">' +
+        '<img class="th" loading="lazy" src="' + esc(p.imageUrl) + '" alt="" style="width:52px;height:52px;flex:none">' +
+        '<div style="min-width:0;flex:1"><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(p.name && p.name.en) + '</div>' +
+        '<div class="sub">' + esc(p.sku || '') + ' · ' + esc(catName(p.categoryId)) + '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap"><b>' + money(p.price) + '</b>' +
+        '<span class="pill' + (p.isAvailable === false ? ' off' : '') + '">' + (p.isAvailable === false ? 'Hidden' : 'Active') + '</span>' +
+        '<span class="pill' + (out ? ' off' : '') + '">' + (out ? 'Out of stock' : 'Stock ' + esc(p.stockCount)) + '</span></div></div></div>' +
+        '<div class="acts" style="margin-top:10px;justify-content:flex-end"><button data-act="toggleprod" data-id="' + esc(p.id) + '">' + (p.isAvailable === false ? 'Activate' : 'Hide') + '</button><button data-act="edit" data-id="' + esc(p.id) + '">Edit</button><button class="danger" data-act="del" data-id="' + esc(p.id) + '">Delete</button></div></div>';
+    }).join('') : '<div class="m-card meta">No products yet.</div>';
+    return emptyBanner() + '<div class="card"><div class="tw m-hide"><table>' + thead(true) + rows(list, true) + '</table></div><div class="m-list">' + mProds + '</div></div><p class="meta">Tip: drop a photo anywhere on this page to start a new product.</p>';
   }
   function catsTab() {
     var f = S.catForm, form = '';
