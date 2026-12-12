@@ -21,10 +21,13 @@ const RULES = {
 const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours', showroomAddress: 'Shop address (max 250 characters)', companyName: 'Shop name (max 60 characters)', tagline: 'Shop tagline (max 80 characters)', headerBadge: 'Header badge (max 20 characters)' };
 
 const DELIVERY_IDS = ['pickup', 'vet', 'jnt'];
+const PAYMENT_IDS = ['aba', 'bakong', 'kb'];
 const IMG_KEY = 'product-images:v1';   // same image store the product photos use; logos get their own keys
 const LOGO_DATA_RE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const logoKey = (id) => `delivery-logo-${id}`;
 const ownLogoRe = (id) => new RegExp(`^/api/image\\?id=delivery-logo-${id}&v=[a-z0-9]{1,12}$`);
+const qrKey = (id) => `payment-qr-${id}`;
+const ownQrRe = (id) => new RegExp(`^/api/image\\?id=payment-qr-${id}&v=[a-z0-9]{1,12}$`);
 const SHOP_LOGO_KEY = 'shop-logo';
 const ownShopLogoRe = /^\/api\/image\?id=shop-logo&v=[a-z0-9]{1,12}$/;
 
@@ -64,8 +67,43 @@ function cleanDelivery(input, current) {
   return { value: out, uploads, clears };
 }
 
+function cleanPayment(input, current) {
+  if (input === undefined || input === null) return { value: undefined };
+  if (typeof input !== 'object') return { error: 'Invalid payment settings' };
+  const out = {}, uploads = [], clears = [];
+  for (const id of PAYMENT_IDS) {
+    const p = input[id];
+    const cur = current?.[id]?.qrImageUrl;
+    const curOwn = typeof cur === 'string' && ownQrRe(id).test(cur) ? cur : '';
+    if (!p) { if (curOwn) clears.push(id); continue; }
+    const bankName = String(p.bankName ?? '').trim();
+    const accountName = String(p.accountName ?? '').trim();
+    const accountNumber = String(p.accountNumber ?? '').trim();
+    const instructions = String(p.instructions ?? '').trim();
+    const enabled = p.enabled !== false;
+    if (!bankName || bankName.length > 60 || /[<>]/.test(bankName)) return { error: 'Payment: please enter a bank name (max 60 characters).' };
+    if (accountName.length > 80 || /[<>]/.test(accountName)) return { error: `${bankName}: account name is too long (max 80 characters).` };
+    if (accountNumber.length > 80 || /[<>]/.test(accountNumber)) return { error: `${bankName}: account number is too long (max 80 characters).` };
+    if (instructions.length > 160 || /[<>]/.test(instructions)) return { error: `${bankName}: instructions are too long (max 160 characters).` };
+    const entry = { enabled, bankName, accountName, accountNumber, instructions };
+
+    const qr = p.qrImageUrl === undefined ? curOwn : p.qrImageUrl;
+    if (typeof qr !== 'string') return { error: `${bankName}: invalid QR image` };
+    if (qr === '') { entry.qrImageUrl = ''; if (curOwn) clears.push(id); }
+    else if (qr.startsWith('data:')) {
+      if (!LOGO_DATA_RE.test(qr) || qr.length > 500 * 1024) return { error: `${bankName}: QR image must be PNG, JPG or WebP under 350 KB.` };
+      uploads.push({ id, dataUrl: qr });
+      entry.qrImageUrl = `/api/image?id=${qrKey(id)}&v=${Date.now().toString(36)}`;
+    } else if (ownQrRe(id).test(qr)) entry.qrImageUrl = qr;
+    else return { error: `${bankName}: invalid QR image` };
+    out[id] = entry;
+  }
+  return { value: out, uploads, clears };
+}
+
 function cleanPublic(input, currentPublic) {
   const currentDm = currentPublic?.deliveryMethods;
+  const currentPm = currentPublic?.paymentMethods;
   const out = {};
   for (const k of PUBLIC_FIELDS) {
     if (k === 'logoUrl') continue;
@@ -94,6 +132,12 @@ function cleanPublic(input, currentPublic) {
   if (dm.value && Object.keys(dm.value).length) out.deliveryMethods = dm.value;
   for (const u of (dm.uploads || [])) uploads.push({ key: logoKey(u.id), dataUrl: u.dataUrl });
   for (const id of (dm.clears || [])) clears.push(logoKey(id));
+
+  const pm = cleanPayment(input?.paymentMethods, currentPm);
+  if (pm.error) return pm;
+  if (pm.value && Object.keys(pm.value).length) out.paymentMethods = pm.value;
+  for (const u of (pm.uploads || [])) uploads.push({ key: qrKey(u.id), dataUrl: u.dataUrl });
+  for (const id of (pm.clears || [])) clears.push(qrKey(id));
   return { value: out, uploads, clears };
 }
 
@@ -150,6 +194,7 @@ export default async function handler(req, res) {
       const pub = {};
       for (const k of PUBLIC_FIELDS) if (typeof s.public[k] === 'string' && (s.public[k] || k === 'headerBadge')) pub[k] = s.public[k];
       if (s.public.deliveryMethods && typeof s.public.deliveryMethods === 'object') pub.deliveryMethods = s.public.deliveryMethods;
+      if (s.public.paymentMethods && typeof s.public.paymentMethods === 'object') pub.paymentMethods = s.public.paymentMethods;
       const out = { ok: true, settings: pub };
       if (new URL(req.url || '/', 'http://x').searchParams.get('admin') === '1' && (await hasValidAdminSession(req))) {
         out.alertRecipients = await statusList(s.alertRecipients);

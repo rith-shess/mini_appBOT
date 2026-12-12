@@ -139,6 +139,9 @@ async function loadSharedSettings(): Promise<Partial<CompanySettings> | null> {
       if (json?.settings?.deliveryMethods && typeof json.settings.deliveryMethods === 'object') {
         picked.deliveryMethods = json.settings.deliveryMethods;
       }
+      if (json?.settings?.paymentMethods && typeof json.settings.paymentMethods === 'object') {
+        picked.paymentMethods = json.settings.paymentMethods;
+      }
       value = Object.keys(picked).length ? (picked as Partial<CompanySettings>) : null;
     }
   } catch {
@@ -609,6 +612,14 @@ export const apiService = {
         pickup: { ...base.pickup, ...(shared.deliveryMethods.pickup || {}) },
         vet: { ...base.vet, ...(shared.deliveryMethods.vet || {}) },
         jnt: { ...base.jnt, ...(shared.deliveryMethods.jnt || {}) },
+      };
+    }
+    if (shared.paymentMethods) {
+      const basePm = local.paymentMethods || defaultPaymentMethods;
+      merged.paymentMethods = {
+        aba: { ...basePm.aba, ...(shared.paymentMethods.aba || {}) },
+        bakong: { ...basePm.bakong, ...(shared.paymentMethods.bakong || {}) },
+        kb: { ...basePm.kb, ...(shared.paymentMethods.kb || {}) },
       };
     }
     return merged;

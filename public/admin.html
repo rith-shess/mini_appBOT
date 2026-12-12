@@ -175,6 +175,12 @@
   var DEFAULT_SETTINGS = { companyName: 'INFO POS', tagline: 'Hardware Solutions', headerBadge: 'PRO', logoUrl: '', phoneNumber: '+855 (0) 23 999 888 / +855 (0) 12 345 678', facebookUrl: 'https://facebook.com/infoposhardware', telegramSupportUser: 'Skybalsupport', salesTelegramAccount: '@Skybalsupport', workingHours: 'Monday – Saturday: 8:00 AM – 5:30 PM', showroomAddress: 'Building 48, Blvd. Mao Tse Toung, Chamkarmon, Phnom Penh, Cambodia' };
   var DEFAULT_DELIVERY = { pickup: { name: 'Pick Up', subtitle: 'Store Branch Sophea Store', fee: 0 }, vet: { name: 'VET', subtitle: 'វីរៈប៊ុនថាំង', fee: 0 }, jnt: { name: 'J&T EXPRESS', subtitle: 'J&T Express', fee: 0 } };
   var DELIVERY_IDS = ['pickup', 'vet', 'jnt'], DELIVERY_LABEL = { pickup: '1. Pick up at the store', vet: '2. VET delivery', jnt: '3. J&T Express delivery' };
+  var DEFAULT_PAYMENT = {
+    aba: { enabled: true, bankName: 'ABA Bank', accountName: 'INFO POS HARDWARE (USD)', accountNumber: '001 888 999 (USD)', qrImageUrl: '', instructions: 'Scan with ABA Mobile or transfer to account number' },
+    bakong: { enabled: true, bankName: 'Bakong KHQR', accountName: 'INFO POS HARDWARE (USD)', accountNumber: 'infopos@bk (National KHQR)', qrImageUrl: '', instructions: 'Scan via any Bakong-supported banking app in Cambodia' },
+    kb: { enabled: true, bankName: 'KB PRASAC Bank', accountName: 'INFO POS HARDWARE (USD)', accountNumber: '100 234 567 890 (USD)', qrImageUrl: '', instructions: 'Transfer via KB PRASAC / KB Mobile app' }
+  };
+  var PAYMENT_IDS = ['aba', 'bakong', 'kb'], PAYMENT_LABEL = { aba: '1. ABA Bank', bakong: '2. Bakong KHQR', kb: '3. KB PRASAC Bank' };
   var ICONS = ['Monitor', 'Scan', 'Printer', 'Tag', 'Layers', 'FileText', 'Wrench'];
   var PLACEHOLDER = 'https://placehold.co/800x600/0f172a/ffffff?text=POS';
   var DEFAULT_DESC_KM = 'ឧបករណ៍ POS Hardware គុណភាពស្តង់ដារ។';
@@ -184,7 +190,7 @@
     orders: [], customers: [], range: '30', orderFilter: 'all', orderModal: null,
     search: '', editing: null, isNew: true, draft: null, photo: null, photoInfo: '',
     msg: null, catForm: null, newId: null, settings: Object.assign({}, DEFAULT_SETTINGS),
-    shopLogoData: '', recipients: [], delivery: null, botUsername: '', usingDefault: false
+    shopLogoData: '', recipients: [], delivery: null, payments: null, botUsername: '', usingDefault: false
   };
   var root = document.getElementById('root');
 
@@ -234,6 +240,12 @@
     DELIVERY_IDS.forEach(function (id) {
       var d = Object.assign({}, DEFAULT_DELIVERY[id], dm[id] || {});
       S.delivery[id] = { name: d.name, subtitle: d.subtitle, fee: String(d.fee), enabled: d.enabled !== false, logoUrl: d.logoUrl || '', logoData: '' };
+    });
+    var pm = (r[2].settings && r[2].settings.paymentMethods) || {};
+    S.payments = {};
+    PAYMENT_IDS.forEach(function (id) {
+      var p = Object.assign({}, DEFAULT_PAYMENT[id], pm[id] || {});
+      S.payments[id] = { enabled: p.enabled !== false, bankName: p.bankName, accountName: p.accountName, accountNumber: p.accountNumber, instructions: p.instructions, qrImageUrl: p.qrImageUrl || '', qrData: '' };
     });
     S.products = r[0].products || [];
     S.catsRemote = (r[1].categories || []).length > 0;
@@ -666,6 +678,7 @@
       f('s-hours', 'Working hours', s.workingHours, 'Monday – Saturday: 8:00 AM – 5:30 PM') +
       f('s-addr', '📍 Shop address / Google Maps link', s.showroomAddress, 'Street, Sangkat, Khan, Phnom Penh (or https://maps.app.goo.gl/...)', 'Shown on the Contact page and Pick Up checkout so customers can check your store location.') + '</div>' +
       deliveryCard() +
+      paymentCard() +
       '<div class="card"><div class="ch">Who receives order alerts</div><div class="pad" style="padding-bottom:0"><p class="meta" style="margin:0">Each new order is sent to these Telegram accounts. When one of them taps <b>Approve</b> or <b>Reject</b> on the alert, the bot automatically messages the customer. <b>Adding or removing an account here saves immediately.</b></p></div>' +
       '<div class="tw"><table style="min-width:480px"><tr><th>Telegram account</th><th>Status</th><th></th></tr>' + rec + '</table></div>' + waitingHtml() +
       '<div class="pad"><label for="r-user" style="margin-top:0">Sales Telegram username</label><input type="text" id="r-user" placeholder="@Skybalsupport" autocapitalize="off" autocomplete="off">' +
@@ -729,6 +742,58 @@
   async function setShopLogo(file) {
     try { var d = await compressLogo(file); S.shopLogoData = d; var b = $('s-logo-box'); if (b) b.innerHTML = shopLogoBoxHtml(); }
     catch (e) { window.alert(e.message); }
+  }
+
+  function qrBoxHtml(id) {
+    var p = S.payments[id], src = p.qrData || p.qrImageUrl;
+    var tile = src ? '<img src="' + esc(src) + '" alt="QR" style="width:100%;height:100%;object-fit:contain;padding:4px">' : '<span style="font-size:11px;color:var(--muted)">No QR</span>';
+    var hint = p.qrData ? '<b>New QR ready.</b> Press <b>Save settings</b> to apply it.' : src ? 'Shown to customers at checkout.' : 'Upload your bank KHQR screenshot.';
+    return '<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><div style="width:72px;height:72px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;flex:none">' + tile + '</div>' +
+      '<div><div class="acts"><button type="button" data-act="pqr" data-id="' + id + '">' + (src ? 'Change QR' : 'Upload QR') + '</button>' + (src ? '<button type="button" class="danger" data-act="pqrreset" data-id="' + id + '">Remove QR</button>' : '') + '</div>' +
+      '<div class="meta" style="margin-top:4px">' + hint + '</div></div></div><input type="file" id="p-' + id + '-file" accept="image/*" hidden>';
+  }
+  function compressQr(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type)) return reject(new Error('Please choose an image file (PNG, JPG or WebP).'));
+      var rd = new FileReader();
+      rd.onerror = function () { reject(new Error('Could not read the file.')); };
+      rd.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('This image format is not supported. Try a PNG or JPG.')); };
+        img.onload = function () {
+          var sizes = [640, 480, 360], out = '';
+          for (var i = 0; i < sizes.length; i++) {
+            var k = Math.min(1, sizes[i] / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k)), hh = Math.max(1, Math.round(img.height * k));
+            var cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+            var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, hh); cx.drawImage(img, 0, 0, w, hh);
+            out = cv.toDataURL('image/png');
+            if (out.length > 340 * 1024) out = cv.toDataURL('image/jpeg', 0.88);
+            if (out.length <= 340 * 1024) return resolve(out);
+          }
+          reject(new Error('QR image is too large. Please crop it closer to the QR code.'));
+        };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    });
+  }
+  async function setPaymentQr(id, file) {
+    try { var d = await compressQr(file); S.payments[id].qrData = d; var b = $('p-' + id + '-qr'); if (b) b.innerHTML = qrBoxHtml(id); }
+    catch (e) { window.alert(e.message); }
+  }
+  function paymentCard() {
+    if (!S.payments) return '';
+    return '<div class="card pad"><h2>Payment Methods &amp; QR Codes</h2><p class="meta">Upload your bank QR codes and edit account details shown to customers at checkout.</p>' +
+      PAYMENT_IDS.map(function (id) {
+        var p = S.payments[id];
+        return '<div style="border-top:1px solid var(--line);padding-top:14px;margin-top:16px">' +
+          '<div class="nm">' + PAYMENT_LABEL[id] + '</div>' +
+          '<div class="row"><div><label for="p-' + id + '-bank">Bank / Title</label><input type="text" id="p-' + id + '-bank" value="' + esc(p.bankName) + '"></div>' +
+          '<div><label for="p-' + id + '-accname">Account Name</label><input type="text" id="p-' + id + '-accname" value="' + esc(p.accountName) + '"></div></div>' +
+          '<div class="row"><div><label for="p-' + id + '-accnum">Account Number</label><input type="text" id="p-' + id + '-accnum" value="' + esc(p.accountNumber) + '"></div>' +
+          '<div><label for="p-' + id + '-inst">Instructions</label><input type="text" id="p-' + id + '-inst" value="' + esc(p.instructions) + '"></div></div>' +
+          '<div id="p-' + id + '-qr">' + qrBoxHtml(id) + '</div></div>';
+      }).join('') + '</div>';
   }
 
   function deliveryCard() {
@@ -930,6 +995,7 @@
       salesTelegramAccount: $('s-tg').value.trim(), workingHours: $('s-hours').value.trim(), showroomAddress: $('s-addr').value.trim()
     };
     if ($('d-pickup-name')) DELIVERY_IDS.forEach(function (id) { Object.assign(S.delivery[id], { name: $('d-' + id + '-name').value.trim(), subtitle: $('d-' + id + '-sub').value.trim(), fee: $('d-' + id + '-fee').value.trim(), enabled: $('d-' + id + '-enabled') ? $('d-' + id + '-enabled').checked : true }); });
+    if ($('p-aba-bank')) PAYMENT_IDS.forEach(function (id) { Object.assign(S.payments[id], { bankName: $('p-' + id + '-bank').value.trim(), accountName: $('p-' + id + '-accname').value.trim(), accountNumber: $('p-' + id + '-accnum').value.trim(), instructions: $('p-' + id + '-inst').value.trim() }); });
     var h = S.settings.salesTelegramAccount.replace(/^@/, '');
     if (/^[A-Za-z0-9_]{3,32}$/.test(h)) S.settings.telegramSupportUser = h;
   }
@@ -943,7 +1009,12 @@
       if (!isFinite(fee) || fee < 0 || fee > 1000) { setMsg('err', 'Please enter a valid price for ' + d.name + '.'); render(); return top(); }
       dm[id] = { name: d.name, subtitle: d.subtitle, fee: fee, enabled: d.enabled !== false, logoUrl: d.logoData || d.logoUrl || '' };
     }
-    try { await api('/api/settings', { settings: Object.assign({}, S.settings, { logoUrl: S.shopLogoData || S.settings.logoUrl || '', deliveryMethods: dm }), alertRecipients: S.recipients.map(function (r) { return r.username ? { username: r.username } : { chatId: r.chatId }; }) }); await loadAll(); setMsg('ok', '✅ Settings saved.'); }
+    var pm = {};
+    PAYMENT_IDS.forEach(function (id) {
+      var p = S.payments[id];
+      pm[id] = { enabled: p.enabled !== false, bankName: p.bankName, accountName: p.accountName, accountNumber: p.accountNumber, instructions: p.instructions, qrImageUrl: p.qrData || p.qrImageUrl || '' };
+    });
+    try { await api('/api/settings', { settings: Object.assign({}, S.settings, { logoUrl: S.shopLogoData || S.settings.logoUrl || '', deliveryMethods: dm, paymentMethods: pm }), alertRecipients: S.recipients.map(function (r) { return r.username ? { username: r.username } : { chatId: r.chatId }; }) }); await loadAll(); setMsg('ok', '✅ Settings saved.'); }
     catch (e) { if (!expired(e)) setMsg('err', e.message); }
     render(); top();
   }
@@ -1035,6 +1106,8 @@
     else if (a === 'slogoreset') { S.shopLogoData = ''; S.settings.logoUrl = ''; $('s-logo-box').innerHTML = shopLogoBoxHtml(); }
     else if (a === 'dlogo') { $('d-' + id + '-file').click(); }
     else if (a === 'dlogoreset') { S.delivery[id].logoData = ''; S.delivery[id].logoUrl = ''; $('d-' + id + '-logo').innerHTML = logoBoxHtml(id); }
+    else if (a === 'pqr') { $('p-' + id + '-file').click(); }
+    else if (a === 'pqrreset') { S.payments[id].qrData = ''; S.payments[id].qrImageUrl = ''; $('p-' + id + '-qr').innerHTML = qrBoxHtml(id); }
     else if (a === 'addspec') { $('specs').insertAdjacentHTML('beforeend', specRow()); var rws = document.querySelectorAll('.specrow'); rws[rws.length - 1].querySelector('input').focus(); }
     else if (a === 'delspec') { b.closest('.specrow').remove(); }
     else if (a === 'savesettings') saveSettings(); else if (a === 'downloadbackup') { window.location.href = '/api/backup'; } else if (a === 'addrec') addRec(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
@@ -1047,6 +1120,8 @@
     if (e.target && e.target.id === 's-logo-file' && e.target.files && e.target.files[0]) { var sf = e.target.files[0]; e.target.value = ''; setShopLogo(sf); return; }
     var lm = e.target && /^d-(pickup|vet|jnt)-file$/.exec(e.target.id || '');
     if (lm) { var lf = e.target.files && e.target.files[0]; e.target.value = ''; if (lf) setLogo(lm[1], lf); return; }
+    var pmf = e.target && /^p-(aba|bakong|kb)-file$/.exec(e.target.id || '');
+    if (pmf) { var qf = e.target.files && e.target.files[0]; e.target.value = ''; if (qf) setPaymentQr(pmf[1], qf); return; }
     if (e.target && e.target.id === 'file' && e.target.files && e.target.files[0]) { var f = e.target.files[0]; e.target.value = ''; takePhoto(f); }
   });
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
