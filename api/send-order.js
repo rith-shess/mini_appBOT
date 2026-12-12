@@ -1,5 +1,6 @@
 import { validateTelegramInitData, applySecurityHeadersAndValidation, escapeHtml } from './_telegram.js';
 import { getAlertChatIds } from './_settings.js';
+import { saveOrder } from './_orders.js';
 
 function formatPaymentMethodName(pm) {
   switch (pm) {
@@ -36,6 +37,9 @@ export default async function handler(req, res) {
 
     // Alert recipients are managed on the server (admin page > Settings). Never trust the client for this.
     const chatIds = await getAlertChatIds();
+
+    // Save order to database for /admin Orders, Customers & Reports
+    await saveOrder(order);
 
     const items = Array.isArray(order.items) ? order.items : [];
     const itemsList = items

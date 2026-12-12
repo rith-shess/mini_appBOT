@@ -3,6 +3,7 @@
 
 import { escapeHtml } from './_telegram.js';
 import { readSettings, getAlertChatIds, rememberTelegramUser } from './_settings.js';
+import { updateOrderStatus } from './_orders.js';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -189,6 +190,7 @@ export default async function handler(req, res) {
         const customerChatId = parts[1] || '';
 
         await answerCallback(cb.id, '✅ Payment Verified & Customer Alerted!');
+        await updateOrderStatus(orderNum, 'verified', adminName);
 
         // Update inline buttons on the sales card
         if (salesChatId && messageId) {
@@ -241,6 +243,7 @@ export default async function handler(req, res) {
         const customerChatId = parts[1] || '';
 
         await answerCallback(cb.id, '❌ Order Payment Rejected');
+        await updateOrderStatus(orderNum, 'rejected', adminName);
 
         if (salesChatId && messageId) {
           await fetch(`${TG_API}/editMessageReplyMarkup`, {

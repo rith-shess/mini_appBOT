@@ -27,12 +27,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    const [prodFlat, imgFlat, catFlat, settingsRaw, tgFlat] = await Promise.all([
+    const [prodFlat, imgFlat, catFlat, settingsRaw, tgFlat, ordersFlat] = await Promise.all([
       redis(['HGETALL', 'products:v1']),
       redis(['HGETALL', 'product-images:v1']),
       redis(['HGETALL', 'categories:v1']),
       redis(['GET', 'settings:v1']),
       redis(['HGETALL', 'tgusers:v1']),
+      redis(['HGETALL', 'orders:v1']),
     ]);
 
     const products = {};
@@ -48,6 +49,11 @@ export default async function handler(req, res) {
     let settings = {};
     try { settings = settingsRaw ? JSON.parse(settingsRaw) : {}; } catch {}
 
+    const orders = {};
+    for (const [k, v] of Object.entries(pairsToObject(ordersFlat))) {
+      try { orders[k] = JSON.parse(v); } catch { orders[k] = v; }
+    }
+
     const backup = {
       exportedAt: new Date().toISOString(),
       version: 1,
@@ -55,6 +61,7 @@ export default async function handler(req, res) {
       images: pairsToObject(imgFlat),
       categories,
       settings,
+      orders,
       telegramUsers: pairsToObject(tgFlat),
     };
 
