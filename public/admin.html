@@ -54,15 +54,37 @@
   .gsearch span { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:13px; pointer-events:none; }
   .content { padding:22px 24px 40px; max-width:1240px; width:100%; margin:0 auto; }
 
+  .mbar { display:none; }
+  .drawer-bg { display:none; }
+  .mclose { display:none; margin-left:auto; padding:6px 10px; font-size:15px; border-radius:9px; }
+
   @media (max-width:900px) {
     .app { flex-direction:column; }
-    .side { width:auto; height:auto; position:sticky; top:0; border-right:0; border-bottom:1px solid var(--line); flex-direction:row; align-items:center; overflow-x:auto; padding:4px 8px; }
-    .brand { padding:8px 10px; } .brand span { display:none; } .nav-group { display:none; }
-    .nav { flex-direction:row; padding:4px; flex:none; overflow:visible; }
-    .side .foot { flex-direction:row; border-top:0; padding:4px; }
-    .head { position:static; padding:14px 16px; }
-    .content { padding:14px 16px 32px; }
+    .mbar { display:flex; align-items:center; justify-content:space-between; gap:10px; position:sticky; top:0; z-index:25; background:var(--card); border-bottom:1px solid var(--line); padding:10px 14px; }
+    .mbar-l { display:flex; align-items:center; gap:10px; min-width:0; }
+    .mbtn { position:relative; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; font-size:20px; border-radius:11px; flex:none; }
+    .mbtn .mdot { position:absolute; top:5px; right:5px; width:8px; height:8px; border-radius:50%; background:var(--warn); }
+    .mbar-title { font-size:16px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .mbar-r button { padding:8px 11px; font-size:12.5px; white-space:nowrap; }
+    .drawer-bg { display:none; position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:35; backdrop-filter:blur(2px); }
+    .drawer-bg.open { display:block; }
+    .side { position:fixed; top:0; left:0; bottom:0; width:272px; max-width:84vw; height:100vh; z-index:40; transform:translateX(-105%); transition:transform .22s ease; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+    .side.open { transform:translateX(0); }
+    .mclose { display:inline-flex; align-items:center; justify-content:center; }
+    .head { position:static; padding:12px 14px; }
+    .head h1, .head .head-r > button.primary { display:none; }
+    .head-r { width:100%; }
     .gsearch { width:100%; }
+    .content { padding:14px 12px 32px; }
+    .card { border-radius:14px; margin-bottom:14px; }
+    .pad { padding:14px; }
+    .ch { padding:13px 14px; }
+    .stat { padding:14px; }
+    .stat b { font-size:22px; }
+    .toolbar { flex-direction:column; align-items:stretch; }
+    .acts { flex-wrap:wrap; }
+    th, td { padding:10px 12px; font-size:13px; }
+    input[type=text], input[type=number], input[type=password], input[type=url], select, textarea { font-size:16px; }
   }
 
   /* Cards & KPI Grid */
@@ -186,7 +208,7 @@
   var DEFAULT_DESC_KM = 'ឧបករណ៍ POS Hardware គុណភាពស្តង់ដារ។';
 
   var S = {
-    view: 'loading', tab: 'overview', products: [], cats: [], catsRemote: false,
+    view: 'loading', tab: 'overview', menuOpen: false, products: [], cats: [], catsRemote: false,
     orders: [], customers: [], range: '30', orderFilter: 'all', orderModal: null,
     search: '', editing: null, isNew: true, draft: null, photo: null, photoInfo: '',
     msg: null, catForm: null, newId: null, settings: Object.assign({}, DEFAULT_SETTINGS),
@@ -385,8 +407,11 @@
       ? '<div class="logo"><img src="' + esc(S.settings.logoUrl) + '" alt=""></div>'
       : '<div class="logo">' + esc((S.settings.companyName || 'IP').trim().slice(0, 2).toUpperCase()) + '</div>';
 
-    root.innerHTML = '<div class="app"><aside class="side">' +
-      '<div class="brand">' + brandLogo + '<span>' + esc(S.settings.companyName || 'INFO POS') + '<small>Admin Portal</small></span></div>' +
+    root.innerHTML = '<div class="app">' +
+      '<div class="mbar no-print"><div class="mbar-l"><button type="button" class="mbtn" data-act="togglemenu" aria-label="Menu">☰' + (pendingCount > 0 ? '<span class="mdot"></span>' : '') + '</button>' + brandLogo + '<div class="mbar-title">' + titles[S.tab] + '</div></div><div class="mbar-r">' + headAction + '</div></div>' +
+      '<div class="drawer-bg' + (S.menuOpen ? ' open' : '') + '" data-act="closemenu"></div>' +
+      '<aside class="side' + (S.menuOpen ? ' open' : '') + '">' +
+      '<div class="brand">' + brandLogo + '<span>' + esc(S.settings.companyName || 'INFO POS') + '<small>Admin Portal</small></span><button type="button" class="mclose" data-act="closemenu" aria-label="Close menu">✕</button></div>' +
       '<div class="nav-group">Main</div><nav class="nav">' +
       mainTabs.map(function (t) {
         return '<button data-tab="' + t[0] + '" class="' + (on === t[0] ? 'on' : '') + '"><span class="nl">' + t[1] + ' ' + t[2] + '</span>' + (t[3] > 0 ? '<span class="nbadge">' + t[3] + '</span>' : '') + '</button>';
@@ -1081,14 +1106,16 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('#photoBox')) { $('file').click(); return; }
     var tab = e.target.closest && e.target.closest('[data-tab]');
-    if (tab) { captureSettings(); S.tab = tab.getAttribute('data-tab'); S.search = ''; S.catForm = null; S.orderModal = null; setMsg(null); render(); return; }
+    if (tab) { captureSettings(); S.tab = tab.getAttribute('data-tab'); S.menuOpen = false; S.search = ''; S.catForm = null; S.orderModal = null; setMsg(null); render(); return; }
     var rng = e.target.closest && e.target.closest('[data-range]');
     if (rng) { S.range = rng.getAttribute('data-range'); render(); return; }
     var ofl = e.target.closest && e.target.closest('[data-of]');
     if (ofl) { S.orderFilter = ofl.getAttribute('data-of'); render(); return; }
     var b = e.target.closest && e.target.closest('[data-act]'); if (!b) return;
     var a = b.getAttribute('data-act'), id = b.getAttribute('data-id');
-    if (a === 'darkmode') { var isD = document.documentElement.classList.toggle('dark'); localStorage.setItem('admin_dark', isD ? '1' : '0'); return; }
+    if (a === 'togglemenu') { S.menuOpen = !S.menuOpen; render(); return; }
+    else if (a === 'closemenu') { S.menuOpen = false; render(); return; }
+    else if (a === 'darkmode') { var isD = document.documentElement.classList.toggle('dark'); localStorage.setItem('admin_dark', isD ? '1' : '0'); return; }
     else if (a === 'printpdf') { window.print(); return; }
     else if (a === 'refreshdata') { loadAll().then(function () { setMsg('info', 'Data refreshed.'); render(); }).catch(function (err) { setMsg('err', err.message); render(); }); return; }
     else if (a === 'exportorders') {
