@@ -103,6 +103,19 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
         const firstEnabled = order.find((id) => dm[id]?.enabled !== false);
         if (firstEnabled) setDeliveryMethodId(firstEnabled);
       }
+      const pm = s.paymentMethods;
+      if (pm) {
+        const pmOrder: Array<{ ui: PaymentMethod; key: 'aba' | 'bakong' | 'kb' }> = [
+          { ui: 'aba', key: 'aba' },
+          { ui: 'bakong_khqr', key: 'bakong' },
+          { ui: 'kb', key: 'kb' },
+        ];
+        const curPm = pmOrder.find((x) => x.ui === paymentMethod);
+        if (curPm && pm[curPm.key]?.enabled === false) {
+          const firstPm = pmOrder.find((x) => pm[x.key]?.enabled !== false);
+          if (firstPm) setPaymentMethod(firstPm.ui);
+        }
+      }
     });
   }, []);
 
@@ -609,6 +622,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
 
           <div className="space-y-2.5">
             {/* Method 1: ABA */}
+            {settings.paymentMethods?.aba?.enabled !== false && (
             <label
               className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
                 paymentMethod === 'aba'
@@ -633,8 +647,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
                 </p>
               </div>
             </label>
+            )}
 
             {/* Method 2: Bakong KHQR */}
+            {settings.paymentMethods?.bakong?.enabled !== false && (
             <label
               className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
                 paymentMethod === 'bakong_khqr'
@@ -659,8 +675,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
                 </p>
               </div>
             </label>
+            )}
 
             {/* Method 3: KB (KB PRASAC Bank) */}
+            {settings.paymentMethods?.kb?.enabled !== false && (
             <label
               className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
                 paymentMethod === 'kb'
@@ -685,6 +703,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
                 </p>
               </div>
             </label>
+            )}
           </div>
 
           {/* Dynamic Payment Details & QR Display Card */}

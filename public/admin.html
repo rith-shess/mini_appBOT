@@ -631,7 +631,7 @@
         '<td><div class="nm">' + esc(p.name && p.name.en) + (p.videoUrl ? ' <span class="pill" style="background:var(--soft);color:#2563eb">▶ Video</span>' : '') + '</div><div class="sub">' + esc(p.name && p.name.km) + '</div></td><td>' + esc(catName(p.categoryId)) + '</td>' +
         '<td><b>' + money(p.price) + '</b></td><td><span class="pill' + (out ? ' off' : '') + '">' + (out ? 'Out of stock' : 'In stock · ' + esc(p.stockCount)) + '</span></td>' +
         '<td><span class="pill' + (p.isAvailable === false ? ' off' : '') + '">' + (p.isAvailable === false ? 'Hidden' : 'Active') + '</span></td>' +
-        (withActs ? '<td><div class="acts"><button data-act="edit" data-id="' + esc(p.id) + '">Edit</button><button class="danger" data-act="del" data-id="' + esc(p.id) + '">Delete</button></div></td>' : '') + '</tr>';
+        (withActs ? '<td><div class="acts"><button data-act="toggleprod" data-id="' + esc(p.id) + '">' + (p.isAvailable === false ? 'Activate' : 'Hide') + '</button><button data-act="edit" data-id="' + esc(p.id) + '">Edit</button><button class="danger" data-act="del" data-id="' + esc(p.id) + '">Delete</button></div></td>' : '') + '</tr>';
     }).join('');
   }
   function thead(withActs) { return '<tr><th>Image</th><th>SKU</th><th>Name (EN / KM)</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th>' + (withActs ? '<th></th>' : '') + '</tr>'; }
@@ -786,8 +786,12 @@
     return '<div class="card pad"><h2>Payment Methods &amp; QR Codes</h2><p class="meta">Upload your bank QR codes and edit account details shown to customers at checkout.</p>' +
       PAYMENT_IDS.map(function (id) {
         var p = S.payments[id];
-        return '<div style="border-top:1px solid var(--line);padding-top:14px;margin-top:16px">' +
+        return '<div style="border-top:1px solid var(--line);padding-top:14px;margin-top:16px;' + (p.enabled ? '' : 'opacity:.6;') + '">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">' +
           '<div class="nm">' + PAYMENT_LABEL[id] + '</div>' +
+          '<label style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:14px;font-weight:600;color:' + (p.enabled ? 'var(--ok)' : 'var(--muted)') + '">' +
+          '<input type="checkbox" id="p-' + id + '-enabled" data-act="ptoggle" data-id="' + id + '"' + (p.enabled ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--brand)">' +
+          '<span>' + (p.enabled ? 'Active (Visible)' : 'Off (Hidden)') + '</span></label></div>' +
           '<div class="row"><div><label for="p-' + id + '-bank">Bank / Title</label><input type="text" id="p-' + id + '-bank" value="' + esc(p.bankName) + '"></div>' +
           '<div><label for="p-' + id + '-accname">Account Name</label><input type="text" id="p-' + id + '-accname" value="' + esc(p.accountName) + '"></div></div>' +
           '<div class="row"><div><label for="p-' + id + '-accnum">Account Number</label><input type="text" id="p-' + id + '-accnum" value="' + esc(p.accountNumber) + '"></div>' +
@@ -976,6 +980,14 @@
     } catch (e) { if (!expired(e)) setMsg('err', e.message); }
     render();
   }
+  async function toggleProduct(id) {
+    var p = S.products.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    var updated = Object.assign({}, p, { isAvailable: p.isAvailable === false });
+    try { await api('/api/products', { product: updated }); await loadAll(); setMsg('ok', updated.isAvailable ? '✅ "' + updated.name.en + '" is now Active.' : 'Product "' + updated.name.en + '" is now Hidden.'); }
+    catch (e) { if (!expired(e)) setMsg('err', 'Could not update: ' + e.message); }
+    render();
+  }
   async function delOrder(orderNumber) {
     if (!window.confirm('Delete order #' + orderNumber + '?')) return;
     try { await api('/api/orders', { action: 'delete', orderNumber: orderNumber }); S.orderModal = null; await loadAll(); setMsg('ok', 'Order deleted.'); }
@@ -995,7 +1007,7 @@
       salesTelegramAccount: $('s-tg').value.trim(), workingHours: $('s-hours').value.trim(), showroomAddress: $('s-addr').value.trim()
     };
     if ($('d-pickup-name')) DELIVERY_IDS.forEach(function (id) { Object.assign(S.delivery[id], { name: $('d-' + id + '-name').value.trim(), subtitle: $('d-' + id + '-sub').value.trim(), fee: $('d-' + id + '-fee').value.trim(), enabled: $('d-' + id + '-enabled') ? $('d-' + id + '-enabled').checked : true }); });
-    if ($('p-aba-bank')) PAYMENT_IDS.forEach(function (id) { Object.assign(S.payments[id], { bankName: $('p-' + id + '-bank').value.trim(), accountName: $('p-' + id + '-accname').value.trim(), accountNumber: $('p-' + id + '-accnum').value.trim(), instructions: $('p-' + id + '-inst').value.trim() }); });
+    if ($('p-aba-bank')) PAYMENT_IDS.forEach(function (id) { Object.assign(S.payments[id], { bankName: $('p-' + id + '-bank').value.trim(), accountName: $('p-' + id + '-accname').value.trim(), accountNumber: $('p-' + id + '-accnum').value.trim(), instructions: $('p-' + id + '-inst').value.trim(), enabled: $('p-' + id + '-enabled') ? $('p-' + id + '-enabled').checked : true }); });
     var h = S.settings.salesTelegramAccount.replace(/^@/, '');
     if (/^[A-Za-z0-9_]{3,32}$/.test(h)) S.settings.telegramSupportUser = h;
   }
@@ -1096,6 +1108,7 @@
     else if (a === 'ordstatus') { setOrderStatus(id, b.getAttribute('data-st')); return; }
     else if (a === 'delorder') { delOrder(id); return; }
     else if (a === 'new') { S.photo = null; S.photoInfo = ''; S.newId = null; openForm(null); }
+    else if (a === 'toggleprod') { toggleProduct(id); return; }
     else if (a === 'edit') openForm(S.products.filter(function (x) { return x.id === id; })[0]);
     else if (a === 'del') removeProduct(id); else if (a === 'save') saveProduct();
     else if (a === 'cancel') { S.tab = 'products'; S.editing = null; S.draft = null; S.photo = null; setMsg(null); render(); }
@@ -1117,6 +1130,8 @@
   document.addEventListener('change', function (e) {
     var dt = e.target && /^d-(pickup|vet|jnt)-enabled$/.exec(e.target.id || '');
     if (dt) { captureSettings(); render(); return; }
+    var pt = e.target && /^p-(aba|bakong|kb)-enabled$/.exec(e.target.id || '');
+    if (pt) { captureSettings(); render(); return; }
     if (e.target && e.target.id === 's-logo-file' && e.target.files && e.target.files[0]) { var sf = e.target.files[0]; e.target.value = ''; setShopLogo(sf); return; }
     var lm = e.target && /^d-(pickup|vet|jnt)-file$/.exec(e.target.id || '');
     if (lm) { var lf = e.target.files && e.target.files[0]; e.target.value = ''; if (lf) setLogo(lm[1], lf); return; }

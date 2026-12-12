@@ -98,6 +98,9 @@ function cleanPayment(input, current) {
     else return { error: `${bankName}: invalid QR image` };
     out[id] = entry;
   }
+  if (Object.keys(out).length && !Object.values(out).some((x) => x.enabled)) {
+    return { error: 'Payment: keep at least one payment method turned on.' };
+  }
   return { value: out, uploads, clears };
 }
 
