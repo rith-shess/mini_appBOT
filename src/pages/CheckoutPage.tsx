@@ -25,6 +25,7 @@ import { useTranslation } from '../hooks/useTranslation';
 import { formatUSD } from '../utils/formatters';
 import { useTelegram } from '../hooks/useTelegram';
 import { apiService, defaultCompanySettings, defaultDeliveryMethods } from '../services/api';
+import { compressImage } from '../utils/image';
 import { PaymentMethod, Order, CompanySettings, DeliveryMethodId } from '../types';
 
 interface CheckoutPageProps {
@@ -185,8 +186,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
     );
   };
 
-  // File upload handler
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // File upload handler (compresses screenshot so it fits safely under serverless payload limits)
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -203,12 +204,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
     setErrorMessage(null);
     setScreenshotFileName(file.name);
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setScreenshotPreview(event.target?.result as string);
+    try {
+      const compressed = await compressImage(file, 1280, 0.82);
+      setScreenshotPreview(compressed);
       triggerHaptic('light');
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setScreenshotPreview(event.target?.result as string);
+        triggerHaptic('light');
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleRemoveImage = () => {

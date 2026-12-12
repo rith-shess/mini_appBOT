@@ -497,7 +497,7 @@ export const apiService = {
       }
 
       // Send alert directly to Telegram Sales account / group!
-      sendTelegramOrderAlert(createdOrder, currentSettings).catch((err) =>
+      await sendTelegramOrderAlert(createdOrder, currentSettings).catch((err) =>
         console.warn('Could not send Telegram notification:', err)
       );
 

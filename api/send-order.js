@@ -29,17 +29,23 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'Missing or invalid order payload' });
     }
 
-    // Require and validate Telegram initData
-    const auth = validateTelegramInitData(initData, botToken);
-    if (!auth.valid) {
-      return res.status(401).json({ ok: false, error: `Unauthorized Telegram Request: ${auth.error}` });
+    // Validate Telegram initData when present; allow standalone browser orders with rate-limit + server-locked recipients
+    let verifiedTelegramUserId = order.telegramUserId || '';
+    if (initData && typeof initData === 'string' && initData.trim()) {
+      const auth = validateTelegramInitData(initData, botToken);
+      if (!auth.valid) {
+        return res.status(401).json({ ok: false, error: `Unauthorized Telegram Request: ${auth.error}` });
+      }
+      if (auth.user?.id) {
+        verifiedTelegramUserId = String(auth.user.id);
+      }
     }
 
     // Alert recipients are managed on the server (admin page > Settings). Never trust the client for this.
     const chatIds = await getAlertChatIds();
 
     // Save order to database for /admin Orders, Customers & Reports
-    await saveOrder(order);
+    await saveOrder({ ...order, telegramUserId: verifiedTelegramUserId || order.telegramUserId });
 
     const items = Array.isArray(order.items) ? order.items : [];
     const itemsList = items
@@ -51,7 +57,7 @@ export default async function handler(req, res) {
       ? `\n🗺️ <b>GPS Map:</b> <a href="${escapeHtml(order.customer.googleMapsUrl)}">Open Google Maps</a>`
       : '';
     const deliveryInfo = order.deliveryMethod
-      ? `🚚 <b>Delivery:</b> ${order.deliveryMethod} (${(order.deliveryFee || 0) > 0 ? `$${Number(order.deliveryFee).toFixed(2)}` : 'Free'})\n`
+      ? `🚚 <b>Delivery:</b> ${escapeHtml(order.deliveryMethod)} (${(order.deliveryFee || 0) > 0 ? `$${Number(order.deliveryFee).toFixed(2)}` : 'Free'})\n`
       : '';
 
     const captionText =
@@ -76,11 +82,11 @@ export default async function handler(req, res) {
       [
         {
           text: '✅ Approve & Verify Payment',
-          callback_data: `verify:${order.orderNumber}:${order.telegramUserId || ''}`,
+          callback_data: `verify:${order.orderNumber}:${verifiedTelegramUserId}`,
         },
         {
           text: '❌ Reject Payment',
-          callback_data: `reject:${order.orderNumber}:${order.telegramUserId || ''}`,
+          callback_data: `reject:${order.orderNumber}:${verifiedTelegramUserId}`,
         },
       ],
     ];
@@ -103,12 +109,15 @@ export default async function handler(req, res) {
             const buffer = Buffer.from(matches[2], 'base64');
             const blob = new Blob([buffer], { type: mimeType });
 
+            const captionFits = captionText.length <= 1000;
             const formData = new FormData();
             formData.append('chat_id', String(chatId));
-            formData.append('caption', captionText);
+            formData.append('caption', captionFits ? captionText : `🧾 Payment Receipt for Order #${escapeHtml(order.orderNumber)}`);
             formData.append('parse_mode', 'HTML');
             formData.append('photo', blob, 'receipt.jpg');
-            formData.append('reply_markup', JSON.stringify({ inline_keyboard: inlineKeyboard }));
+            if (captionFits) {
+              formData.append('reply_markup', JSON.stringify({ inline_keyboard: inlineKeyboard }));
+            }
 
             const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
               method: 'POST',
@@ -116,8 +125,11 @@ export default async function handler(req, res) {
             });
             const json = await tgRes.json();
             if (json.ok) {
-              anySuccess = true;
-              continue;
+              if (captionFits) {
+                anySuccess = true;
+                continue;
+              }
+              // Caption was too long for sendPhoto -> also send full order details + buttons as text message
             } else {
               lastError = json.description;
             }
