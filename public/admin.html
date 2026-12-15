@@ -773,8 +773,10 @@
       '<div class="pad"><label for="r-user" style="margin-top:0">Sales Telegram username</label><input type="text" id="r-user" placeholder="@Skybalsupport" autocapitalize="off" autocomplete="off">' +
       '<div class="meta" style="margin-top:6px">Just type their username. They only need to open your bot and press <b>Start</b> once (Telegram requires this before a bot can message anyone). The status then changes to <b>Connected</b> by itself.</div>' +
       '<div style="margin-top:12px"><button data-act="addrec">+ Add sales account</button></div></div></div>' +
-      '<div class="card pad"><h2>Database Backup</h2><p class="meta">Download a full .zip backup containing your database (.json) and an <code>images/</code> folder with all product photos, logos, and QR codes.</p>' +
-      '<button type="button" class="primary" data-act="downloadbackup">⬇ Download Full Backup (.zip)</button></div>' +
+      '<div class="card pad"><h2>Database Backup</h2><p class="meta">Download a full .zip backup containing your database (.json) and an <code>images/</code> folder, or restore from a backup <code>.json</code> file.</p>' +
+      '<div class="acts"><button type="button" class="primary" data-act="downloadbackup">⬇ Download Full Backup (.zip)</button>' +
+      '<button type="button" data-act="restorebackup">⬆ Restore Backup (.json)</button>' +
+      '<input type="file" id="restore-file" accept=".json,application/json" style="display:none"></div></div>' +
       '<div class="card pad"><h2>Change admin password</h2><p class="meta">Other devices will be logged out. This browser stays logged in.</p>' +
       '<label for="p-cur">Current password</label><input type="password" id="p-cur" autocomplete="current-password">' +
       '<div class="row"><div><label for="p-new">New password (8+ characters)</label><input type="password" id="p-new" autocomplete="new-password"></div><div><label for="p-new2">Repeat new password</label><input type="password" id="p-new2" autocomplete="new-password"></div></div>' +
@@ -1128,6 +1130,38 @@
     } catch (e) { if (!expired(e)) setMsg('err', 'Could not save: ' + e.message); }
     render(); top();
   }
+  async function restoreBackupFile(file) {
+    try {
+      setMsg('info', 'Reading backup file...'); render(); top();
+      var text = await file.text();
+      var data = JSON.parse(text);
+      if (!data || typeof data !== 'object' || (!data.products && !data.images && !data.categories && !data.settings)) {
+        setMsg('err', 'Invalid backup JSON file.'); render(); return top();
+      }
+      var imgEntries = data.images && typeof data.images === 'object' ? Object.entries(data.images) : [];
+      var totalSteps = 1 + Math.ceil(imgEntries.length / 8);
+      setMsg('info', 'Restoring database (1/' + totalSteps + ')...'); render(); top();
+      await api('/api/restore', {
+        products: data.products || {},
+        categories: data.categories || {},
+        settings: data.settings || {},
+        orders: data.orders || {},
+        telegramUsers: data.telegramUsers || {}
+      });
+      for (var i = 0; i < imgEntries.length; i += 8) {
+        var step = 2 + Math.floor(i / 8);
+        setMsg('info', 'Restoring images (' + step + '/' + totalSteps + ')...'); render();
+        var chunk = {};
+        imgEntries.slice(i, i + 8).forEach(function (pair) { chunk[pair[0]] = pair[1]; });
+        await api('/api/restore', { images: chunk });
+      }
+      await loadAll();
+      setMsg('ok', '✅ Restored ' + S.products.length + ' products, ' + S.cats.length + ' categories, and ' + imgEntries.length + ' images!');
+    } catch (e) {
+      if (!expired(e)) setMsg('err', 'Restore failed: ' + e.message);
+    }
+    render(); top();
+  }
   async function addRec() {
     captureSettings();
     var u = $('r-user').value.trim().replace(/^@/, '');
@@ -1214,7 +1248,7 @@
     else if (a === 'pqrreset') { S.payments[id].qrData = ''; S.payments[id].qrImageUrl = ''; $('p-' + id + '-qr').innerHTML = qrBoxHtml(id); }
     else if (a === 'addspec') { $('specs').insertAdjacentHTML('beforeend', specRow()); var rws = document.querySelectorAll('.specrow'); rws[rws.length - 1].querySelector('input').focus(); }
     else if (a === 'delspec') { b.closest('.specrow').remove(); }
-    else if (a === 'savesettings') saveSettings(); else if (a === 'downloadbackup') { window.location.href = '/api/backup'; } else if (a === 'addrec') addRec(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
+    else if (a === 'savesettings') saveSettings(); else if (a === 'downloadbackup') { window.location.href = '/api/backup'; } else if (a === 'restorebackup') { $('restore-file').click(); } else if (a === 'addrec') addRec(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
     else if (a === 'savecat') saveCat(); else if (a === 'cancelcat') { S.catForm = null; render(); } else if (a === 'delcat') delCat(id);
   });
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'f-video' && $('ytPrev')) $('ytPrev').innerHTML = ytPreview(e.target.value); });
@@ -1228,6 +1262,7 @@
     if (lm) { var lf = e.target.files && e.target.files[0]; e.target.value = ''; if (lf) setLogo(lm[1], lf); return; }
     var pmf = e.target && /^p-(aba|bakong|kb)-file$/.exec(e.target.id || '');
     if (pmf) { var qf = e.target.files && e.target.files[0]; e.target.value = ''; if (qf) setPaymentQr(pmf[1], qf); return; }
+    if (e.target && e.target.id === 'restore-file' && e.target.files && e.target.files[0]) { var rf = e.target.files[0]; e.target.value = ''; restoreBackupFile(rf); return; }
     if (e.target && e.target.id === 'file' && e.target.files && e.target.files[0]) { var f = e.target.files[0]; e.target.value = ''; takePhoto(f); }
   });
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
