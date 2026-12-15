@@ -23,7 +23,7 @@ export default async function handler(req, res) {
 
   const body = req.body || {};
   if (body.action === 'logout') {
-    res.setHeader('Set-Cookie', clearSessionCookie());
+    res.setHeader('Set-Cookie', clearSessionCookie(req));
     return res.status(200).json({ ok: true });
   }
   if (!adminConfigured()) return res.status(503).json({ ok: false, error: 'admin_not_configured' });
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
       if (next.length < 8 || next.length > 100) return res.status(400).json({ ok: false, error: 'The new password must be at least 8 characters.' });
       if (!(await verifyPassword(current))) return fail(401, 'Your current password is wrong.');
       await setPassword(next);
-      res.setHeader('Set-Cookie', await makeSessionCookie()); // keep THIS browser logged in
+      res.setHeader('Set-Cookie', await makeSessionCookie(req)); // keep THIS browser logged in
       attempts.delete(ip);
       return res.status(200).json({ ok: true });
     }
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
     const password = typeof body.password === 'string' ? body.password : '';
     if (!password || !(await verifyPassword(password))) return fail(401, 'Wrong password');
     attempts.delete(ip);
-    res.setHeader('Set-Cookie', await makeSessionCookie());
+    res.setHeader('Set-Cookie', await makeSessionCookie(req));
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('admin-login error:', err);

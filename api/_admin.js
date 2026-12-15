@@ -57,13 +57,20 @@ async function currentEpoch() {
   return a ? String(a.epoch) : '0';
 }
 
-export async function makeSessionCookie() {
-  const payload = `${Date.now() + TTL_SEC * 1000}.${await currentEpoch()}`;
-  return `${COOKIE}=${payload}.${sign(payload)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${TTL_SEC}`;
+function isHttpsRequest(req) {
+  const proto = String(req?.headers?.['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return proto === 'https' || Boolean(req?.socket?.encrypted);
 }
 
-export function clearSessionCookie() {
-  return `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
+export async function makeSessionCookie(req) {
+  const payload = `${Date.now() + TTL_SEC * 1000}.${await currentEpoch()}`;
+  const secure = isHttpsRequest(req) ? '; Secure' : '';
+  return `${COOKIE}=${payload}.${sign(payload)}; HttpOnly${secure}; SameSite=Strict; Path=/; Max-Age=${TTL_SEC}`;
+}
+
+export function clearSessionCookie(req) {
+  const secure = isHttpsRequest(req) ? '; Secure' : '';
+  return `${COOKIE}=; HttpOnly${secure}; SameSite=Strict; Path=/; Max-Age=0`;
 }
 
 export async function hasValidAdminSession(req) {
