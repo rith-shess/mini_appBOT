@@ -7,7 +7,13 @@ import { updateOrderStatus } from './_orders.js';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
-const MINI_APP_URL = 'https://mini-app-bot-eight.vercel.app/';
+
+function getMiniAppUrl(req) {
+  if (process.env.PUBLIC_APP_URL) return process.env.PUBLIC_APP_URL;
+  const host = String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '').split(',')[0].trim();
+  if (host) return `https://${host}/`;
+  return 'https://mini-app-bot-eight.vercel.app/';
+}
 
 const TG_API = `https://api.telegram.org/bot${BOT_TOKEN}`;
 
@@ -48,7 +54,7 @@ async function warnSales(chatId, orderNum) {
   await sendMessage(chatId, `⚠️ Could not message the customer automatically for order <code>#${escapeHtml(orderNum)}</code> (they may not have pressed Start in the bot). Please contact them by phone.`);
 }
 
-async function setMenuButton(chatId) {
+async function setMenuButton(chatId, miniAppUrl) {
   try {
     await fetch(`${TG_API}/setChatMenuButton`, {
       method: 'POST',
@@ -58,7 +64,7 @@ async function setMenuButton(chatId) {
         menu_button: {
           type: 'web_app',
           text: 'Shop',
-          web_app: { url: MINI_APP_URL }
+          web_app: { url: miniAppUrl }
         }
       })
     });
@@ -109,6 +115,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    const miniAppUrl = getMiniAppUrl(req);
     let update = req.body;
     if (typeof update === 'string') {
       try {
@@ -136,8 +143,8 @@ export default async function handler(req, res) {
       }
 
       if (chatId && text.startsWith('/start')) {
-        // Automatically enforce bottom-left menu button to "Shop" -> MINI_APP_URL
-        setMenuButton(chatId).catch(() => {});
+        // Automatically enforce bottom-left menu button to "Shop" -> miniAppUrl
+        setMenuButton(chatId, miniAppUrl).catch(() => {});
         const username = msg.from?.username ? `@${msg.from.username}` : (msg.from?.first_name || 'Customer');
 
         const welcomeMessage =
@@ -152,7 +159,7 @@ export default async function handler(req, res) {
               [
                 {
                   text: '🛒 Shop Now',
-                  web_app: { url: MINI_APP_URL },
+                  web_app: { url: miniAppUrl },
                 },
               ],
             ],
@@ -226,7 +233,7 @@ export default async function handler(req, res) {
                 [
                   {
                     text: '🛒 Open Store',
-                    web_app: { url: MINI_APP_URL },
+                    web_app: { url: miniAppUrl },
                   },
                 ],
               ],
