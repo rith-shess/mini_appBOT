@@ -30,7 +30,9 @@ export default async function handler(req, res) {
     }
 
     const isApproval = status === 'verified';
-    const miniAppUrl = 'https://mini-app-bot-eight.vercel.app/';
+    const host = String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '').split(',')[0].trim();
+    const miniAppUrl = process.env.PUBLIC_APP_URL || (host ? `https://${host}/` : 'https://mini-app-bot-eight.vercel.app/');
+    const shopName = escapeHtml(settings?.companyName || settings?.headerName || process.env.SHOP_NAME || 'Our Store');
     const supportUser = (settings?.telegramSupportUser || 'Skybalsupport').replace('@', '');
     const phone = settings?.phoneNumber || '+855 (0) 23 999 888';
 
@@ -40,7 +42,7 @@ export default async function handler(req, res) {
         `🎉 <b>PAYMENT CONFIRMED & APPROVED!</b>\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `Dear <b>${escapeHtml(order.customer?.fullName || 'Customer')}</b>,\n\n` +
-        `Your payment for Order <code>#${escapeHtml(order.orderNumber)}</code> ($${Number(order.totalAmount || 0).toFixed(2)} USD) has been <b>VERIFIED & APPROVED</b> by INFO POS Hardware! ✅\n\n` +
+        `Your payment for Order <code>#${escapeHtml(order.orderNumber)}</code> ($${Number(order.totalAmount || 0).toFixed(2)} USD) has been <b>VERIFIED & APPROVED</b> by ${shopName}! ✅\n\n` +
         `📦 Your hardware order is being prepared for immediate dispatch to:\n` +
         `📍 <i>${escapeHtml(order.customer?.detailedAddress || '')}, ${escapeHtml(order.customer?.provinceOrCity || '')}</i>\n\n` +
         `📞 Hotline: <b>${escapeHtml(phone)}</b>\n\n` +

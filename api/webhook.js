@@ -146,11 +146,13 @@ export default async function handler(req, res) {
         // Automatically enforce bottom-left menu button to "Shop" -> miniAppUrl
         setMenuButton(chatId, miniAppUrl).catch(() => {});
         const username = msg.from?.username ? `@${msg.from.username}` : (msg.from?.first_name || 'Customer');
+        const pub = (await readSettings()).public;
+        const shopName = escapeHtml(pub.companyName || pub.headerName || process.env.SHOP_NAME || 'Our Store');
 
         const welcomeMessage =
           `👋 Hello <b>${username}</b>!\n\n` +
-          `Welcome to <b>INFO POS Hardware</b>. Here is our mini shop POS! 🛒\n\n` +
-          `Browse our commercial-grade POS terminals, barcode scanners, receipt printers, and cash drawers with full warranty and fast delivery across Cambodia.\n\n` +
+          `Welcome to <b>${shopName}</b>. Here is our mini shop! 🛒\n\n` +
+          `Browse our latest products with fast delivery and easy checkout.\n\n` +
           `Tap below to explore our products!`;
 
         await sendMessage(chatId, welcomeMessage, {
@@ -218,14 +220,16 @@ export default async function handler(req, res) {
 
         // 🔔 Alert the customer directly in Telegram!
         if (customerChatId && customerChatId !== 'undefined' && customerChatId.trim()) {
+          const pub = (await readSettings()).public;
+          const shopName = escapeHtml(pub.companyName || pub.headerName || process.env.SHOP_NAME || 'Our Store');
           const customerMsg =
             `🎉 <b>PAYMENT CONFIRMED & APPROVED!</b>\n` +
             `━━━━━━━━━━━━━━━━━━━━\n` +
             `Dear Customer,\n\n` +
-            `Your payment for Order <code>#${orderNum}</code> has been <b>VERIFIED & APPROVED</b> by the INFO POS Hardware sales desk! ✅\n\n` +
-            `📦 Your POS hardware order is being packed and prepared for immediate dispatch.\n\n` +
+            `Your payment for Order <code>#${orderNum}</code> has been <b>VERIFIED & APPROVED</b> by ${shopName}! ✅\n\n` +
+            `📦 Your order is being packed and prepared for immediate dispatch.\n\n` +
             `${await contactBlock()}\n\n` +
-            `Thank you for shopping with INFO POS Hardware!`;
+            `Thank you for shopping with ${shopName}!`;
 
           const sent = await sendMessage(customerChatId, customerMsg, {
             reply_markup: {

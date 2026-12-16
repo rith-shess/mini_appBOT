@@ -19,7 +19,7 @@ async function notifyCustomerStatus(order, status) {
   const phone = escapeHtml(p.phoneNumber || '+855 (0) 23 999 888');
   const handle = (p.salesTelegramAccount || p.telegramSupportUser || '@Skybalsupport').trim();
   const tg = escapeHtml(handle.startsWith('http') || handle.startsWith('@') ? handle : `@${handle}`);
-  const miniAppUrl = 'https://mini-app-bot-eight.vercel.app/';
+  const miniAppUrl = process.env.PUBLIC_APP_URL || 'https://mini-app-bot-eight.vercel.app/';
 
   const text =
     status === 'verified'

@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Administrator Shop Website</title>
+<style>
+  :root {
+    --bg:#f4f7fb; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --brand:#0a6cf0; --brand-hover:#0858c7; --brand-soft:#eaf2ff; --brand-ink:#0858c7;
+    --okbg:#dcfce7; --ok:#15803d; --warnbg:#fef3c7; --warn:#b45309; --offbg:#fee2e2; --off:#b91c1c;
+    --shadow:0 2px 12px rgba(15,23,42,.05);
+  }
+  html.dark {
+    --bg:#0b1220; --card:#121b2e; --text:#e5e9f2; --muted:#94a3b8; --line:#23314d;
+    --brand:#3b82f6; --brand-hover:#2563eb; --brand-soft:#16294a; --brand-ink:#93c5fd;
+    --okbg:#12361f; --ok:#86efac; --warnbg:#3b290a; --warn:#fcd34d; --offbg:#3b1515; --off:#fca5a5;
+    --shadow:0 2px 14px rgba(0,0,0,.3);
+  }
+  * { box-sizing:border-box; }
+  html, body { overflow-x:clip; margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  .app { display:flex; min-height:100vh; }
+  .side { width:244px; background:var(--card); border-right:1px solid var(--line); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; flex:none; z-index:20; }
+  .brand { display:flex; align-items:center; gap:10px; padding:20px 18px 16px; font-weight:800; font-size:16px; letter-spacing:-.02em; }
+  .brand small { display:block; font-weight:600; font-size:10px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; margin-top:2px; }
+  .logo { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#0b1f3f,#0a6cf0); color:#fff; font-weight:800; font-size:14px; display:grid; place-items:center; flex:none; }
+  .nav { padding:8px 12px; display:flex; flex-direction:column; gap:4px; flex:1; }
+  .nav button, .side .out { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:11px; cursor:pointer; color:var(--muted); font-size:14px; font-weight:600; }
+  .nav button:hover, .side .out:hover { background:var(--bg); color:var(--text); }
+  .nav button.on { background:var(--brand-soft); color:var(--brand-ink); }
+  .side .foot { padding:12px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:4px; }
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .head { background:var(--card); border-bottom:1px solid var(--line); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:12px; position:sticky; top:0; z-index:15; flex-wrap:wrap; }
+  .head h1 { font-size:20px; font-weight:800; margin:0; letter-spacing:-.02em; }
+  .content { padding:22px 24px 40px; max-width:1240px; width:100%; margin:0 auto; }
+  .mbar { display:none; }
+  .drawer-bg { display:none; }
+  @media (max-width:900px) {
+    .app { flex-direction:column; padding-top:59px; }
+    .mbar { display:flex; align-items:center; justify-content:space-between; gap:8px; position:fixed; top:0; left:0; right:0; z-index:25; background:var(--card); border-bottom:1px solid var(--line); padding:10px 12px; }
+    .drawer-bg.open { display:block; position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:35; }
+    .side { position:fixed; top:0; left:0; bottom:0; width:268px; max-width:84vw; z-index:40; transform:translateX(-105%); transition:transform .2s ease; }
+    .side.open { transform:translateX(0); }
+    .head { display:none; }
+    .content { padding:14px 12px 32px; }
+  }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; box-shadow:var(--shadow); }
+  .pad { padding:18px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
+  @media (max-width:800px) { .stats { grid-template-columns:repeat(2,1fr); gap:10px; } }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow); }
+  .stat small { color:var(--muted); font-size:12px; font-weight:600; display:block; margin-bottom:6px; }
+  .stat b { font-size:24px; font-weight:800; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:16px; }
+  .shop-card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .pill { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; }
+  .pill.ok { background:var(--okbg); color:var(--ok); }
+  .pill.off { background:var(--offbg); color:var(--off); }
+  .pill.warn { background:var(--warnbg); color:var(--warn); }
+  .meta { font-size:13px; color:var(--muted); }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; }
+  button, a.btn { font:inherit; cursor:pointer; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); padding:8px 12px; font-size:13px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  button:hover, a.btn:hover { background:var(--bg); }
+  button.primary { background:var(--brand); color:#fff; border-color:var(--brand); }
+  button.primary:hover { background:var(--brand-hover); }
+  button.danger { color:var(--off); border-color:var(--offbg); }
+  button:disabled { opacity:.6; cursor:not-allowed; }
+  input, select, textarea { width:100%; font:inherit; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:14px; outline:none; }
+  input:focus, select:focus, textarea:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(10,108,240,.16); }
+  label { display:block; font-size:12.5px; font-weight:700; margin-bottom:5px; }
+  .fg { margin-bottom:13px; }
+  .msg { padding:11px 14px; border-radius:12px; font-size:13.5px; font-weight:600; margin-bottom:14px; }
+  .msg.ok { background:var(--okbg); color:var(--ok); }
+  .msg.err { background:var(--offbg); color:var(--off); }
+  .msg.info { background:var(--brand-soft); color:var(--brand-ink); }
+  .login-wrap { min-height:100vh; display:grid; place-items:center; padding:16px; }
+  .login-box { width:100%; max-width:400px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:28px; box-shadow:var(--shadow); }
+  .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .modal { width:100%; max-width:520px; max-height:90vh; overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+  .db-wrap { display:grid; grid-template-columns:240px 1fr; gap:14px; }
+  @media (max-width:800px) { .db-wrap { grid-template-columns:1fr; } }
+  .db-keys { display:flex; flex-direction:column; gap:5px; }
+  .db-key { text-align:left; justify-content:space-between; width:100%; }
+  .db-key.on { background:var(--brand-soft); color:var(--brand-ink); border-color:var(--brand); }
+  .codebox { font-family:ui-monospace,Consolas,monospace; font-size:12px; line-height:1.45; }
+  .field-item { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  var S = {
+    loading: true,
+    auth: false,
+    user: '',
+    tab: 'shops',
+    menuOpen: false,
+    dark: localStorage.getItem('master_dark') === '1',
+    config: { baseDomain: 'khmermini.duckdns.org' },
+    shops: [],
+    msg: null,
+    createOpen: false,
+    busy: false,
+    editShop: null,
+    dbShop: 'shop1',
+    dbData: null,
+    dbKey: 'hash:orders:v1',
+    dbFilter: ''
+  };
+
+  if (S.dark) document.documentElement.classList.add('dark');
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function $(id) { return document.getElementById(id); }
+  function setMsg(t, x) { S.msg = x ? { t: t, x: x } : null; }
+  function slugify(v) {
+    return String(v || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+  }
+
+  async function api(path, body) {
+    var opts = body === undefined
+      ? { cache: 'no-store' }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    var res = await fetch(path, opts);
+    var json = {};
+    try { json = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      var err = new Error(json.error || ('Error ' + res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return json;
+  }
+
+  async function init() {
+    try {
+      var me = await api('/api/me');
+      S.auth = !!me.authenticated;
+      S.user = me.user || '';
+      if (me.config) S.config = me.config;
+      if (S.auth) await loadShops();
+    } catch (e) {
+      setMsg('err', e.message);
+    }
+    S.loading = false;
+    render();
+  }
+
+  async function loadShops() {
+    var r = await api('/api/shops');
+    S.shops = r.shops || [];
+    if (r.config) S.config = r.config;
+    if (S.shops.length && !S.shops.some(function (s) { return s.slug === S.dbShop; })) {
+      S.dbShop = S.shops[0].slug;
+    }
+  }
+
+  async function loadDb(slug) {
+    S.dbShop = slug || S.dbShop;
+    var r = await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/db');
+    S.dbData = r.db || { kv: {}, hashes: {} };
+    render();
+  }
+
+  function render() {
+    var root = $('app');
+    if (S.loading) {
+      root.innerHTML = '<div class="login-wrap"><div class="meta">Loading Administrator Shop Website...</div></div>';
+      return;
+    }
+    if (!S.auth) {
+      root.innerHTML =
+        '<div class="login-wrap"><form class="login-box" id="loginForm">' +
+        '<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">' +
+        '<div class="logo">AS</div><div><div style="font-weight:800;font-size:18px">Administrator Shop Website</div>' +
+        '<div class="meta">Master Multi-Shop Control Panel</div></div></div>' +
+        (S.msg ? '<div class="msg ' + S.msg.t + '">' + esc(S.msg.x) + '</div>' : '') +
+        '<div class="fg"><label>Admin Username</label><input id="lu" autocomplete="username" placeholder="admin" required></div>' +
+        '<div class="fg"><label>Password</label><input id="lp" type="password" autocomplete="current-password" placeholder="Enter password" required></div>' +
+        '<button type="submit" class="primary" style="width:100%;justify-content:center;padding:11px">Log in</button>' +
+        '</form></div>';
+      $('loginForm').onsubmit = async function (e) {
+        e.preventDefault();
+        try {
+          setMsg(null);
+          await api('/api/login', { username: $('lu').value.trim(), password: $('lp').value });
+          S.auth = true;
+          await loadShops();
+        } catch (err) {
+          setMsg('err', err.message);
+        }
+        render();
+      };
+      return;
+    }
+
+    var totalOnline = S.shops.filter(function (s) { return s.status === 'online'; }).length;
+    var totalOrders = S.shops.reduce(function (n, s) { return n + (s.orders || 0); }, 0);
+    var totalProducts = S.shops.reduce(function (n, s) { return n + (s.products || 0); }, 0);
+
+    var sideHtml =
+      '<div class="side' + (S.menuOpen ? ' open' : '') + '">' +
+      '<div class="brand"><div class="logo">AS</div><div>Administrator<small>Shop Control Panel</small></div></div>' +
+      '<div class="nav">' +
+      '<button class="' + (S.tab === 'shops' ? 'on' : '') + '" data-tab="shops">🏪 Client Shops</button>' +
+      '<button class="' + (S.tab === 'db' ? 'on' : '') + '" data-tab="db">🗄️ Database Browser</button>' +
+      '</div>' +
+      '<div class="foot">' +
+      '<button class="out" data-act="dark">🌙 ' + (S.dark ? 'Light Mode' : 'Dark Mode') + '</button>' +
+      '<button class="out" data-act="logout">↪ Log out (' + esc(S.user) + ')</button>' +
+      '</div></div>';
+
+    var bodyHtml = '';
+    if (S.msg) bodyHtml += '<div class="msg ' + S.msg.t + '">' + esc(S.msg.x) + '</div>';
+
+    if (S.tab === 'shops') {
+      bodyHtml +=
+        '<div class="stats">' +
+        '<div class="stat"><small>Total Client Shops</small><b>' + S.shops.length + '</b></div>' +
+        '<div class="stat"><small>Online Now</small><b>' + totalOnline + ' / ' + S.shops.length + '</b></div>' +
+        '<div class="stat"><small>Total Orders</small><b>' + totalOrders + '</b></div>' +
+        '<div class="stat"><small>Total Products</small><b>' + totalProducts + '</b></div>' +
+        '</div>' +
+        '<div class="card pad"><div class="row">' +
+        '<div style="flex:1;min-width:240px"><label>Default Base Domain (Option 1B)</label>' +
+        '<div style="display:flex;gap:8px"><input id="baseDom" value="' + esc(S.config.baseDomain || '') + '" placeholder="khmermini.duckdns.org">' +
+        '<button type="button" data-act="savecfg">Save</button></div>' +
+        '<div class="meta" style="margin-top:5px">New shops auto-fill as <code>&lt;shop-name&gt;.' + esc(S.config.baseDomain) + '</code></div></div>' +
+        '<div><button type="button" class="primary" data-act="opencreate" style="padding:11px 16px">+ Create New Shop</button></div>' +
+        '</div></div>' +
+        '<div class="grid">' + S.shops.map(function (s) {
+          var isOn = s.status === 'online';
+          return '<div class="shop-card">' +
+            '<div class="row"><div><div style="font-weight:800;font-size:16px">' + esc(s.shopName) + '</div>' +
+            '<div class="meta"><code>https://' + esc(s.domain) + '</code> · Port ' + s.port + '</div></div>' +
+            '<span class="pill ' + (isOn ? 'ok' : 'off') + '">' + (isOn ? '● Online' : '● Stopped') + '</span></div>' +
+            '<div class="meta">Products: <b>' + s.products + '</b> · Orders: <b>' + s.orders + '</b> · RAM: <b>' + s.memMb + ' MB</b>' +
+            (s.botUsername ? ' · Bot: <b>@' + esc(s.botUsername) + '</b>' : '') + '</div>' +
+            '<div class="acts">' +
+            '<a class="btn" href="https://' + esc(s.domain) + '" target="_blank">🛒 Open Shop</a>' +
+            '<a class="btn" href="https://' + esc(s.domain) + '/admin" target="_blank">⚙️ /admin</a>' +
+            '<button type="button" data-act="opendb" data-slug="' + esc(s.slug) + '">🗄️ DB</button>' +
+            '<button type="button" data-act="clearorders" data-slug="' + esc(s.slug) + '">🧹 Clear Orders</button>' +
+            '<button type="button" data-act="restart" data-slug="' + esc(s.slug) + '">↻ Restart</button>' +
+            '<button type="button" data-act="' + (isOn ? 'stop' : 'start') + '" data-slug="' + esc(s.slug) + '">' + (isOn ? '⏸ Stop' : '▶ Start') + '</button>' +
+            '<button type="button" data-act="editenv" data-slug="' + esc(s.slug) + '">🔑 Token / PW</button>' +
+            '<button type="button" data-act="ssl" data-slug="' + esc(s.slug) + '">🔒 HTTPS</button>' +
+            '<a class="btn" href="/api/shops/' + encodeURIComponent(s.slug) + '/backup">⬇ Backup</a>' +
+            (s.isPrimary ? '' : '<button type="button" data-act="sync" data-slug="' + esc(s.slug) + '">⬆ Sync Code</button>' +
+            '<button type="button" class="danger" data-act="del" data-slug="' + esc(s.slug) + '">🗑 Delete</button>') +
+            '</div></div>';
+        }).join('') + '</div>';
+    } else if (S.tab === 'db') {
+      bodyHtml += renderDbTab();
+    }
+
+    var modalHtml = '';
+    if (S.createOpen) {
+      modalHtml =
+        '<div class="modal-bg"><form class="modal" id="createForm">' +
+        '<div class="row" style="margin-bottom:14px"><h2 style="margin:0;font-size:18px">Create New Client Shop</h2>' +
+        '<button type="button" data-act="closecreate">✕</button></div>' +
+        '<div class="fg"><label>Shop Name *</label><input id="c-name" placeholder="e.g. Coffee King" required></div>' +
+        '<div class="fg"><label>Domain (Auto-generated from Shop Name) *</label><input id="c-dom" placeholder="coffee-king.' + esc(S.config.baseDomain) + '" required></div>' +
+        '<div class="fg"><label>Telegram Bot Token *</label><input id="c-tok" placeholder="123456789:AAH..." required></div>' +
+        '<div class="fg"><label>Client /admin Password (min 8 chars) *</label><input id="c-pw" type="password" minlength="8" placeholder="Password for client /admin" required></div>' +
+        '<div class="fg"><label>Sales Telegram Username (Optional)</label><input id="c-sales" placeholder="@client_sales"></div>' +
+        '<div class="acts" style="justify-content:flex-end;margin-top:16px">' +
+        '<button type="button" data-act="closecreate">Cancel</button>' +
+        '<button type="submit" class="primary"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Creating Shop...' : 'Create & Launch Shop') + '</button>' +
+        '</div></form></div>';
+    } else if (S.editShop) {
+      modalHtml =
+        '<div class="modal-bg"><form class="modal" id="editEnvForm">' +
+        '<div class="row" style="margin-bottom:14px"><h2 style="margin:0;font-size:18px">Update Token / Password (' + esc(S.editShop.shopName) + ')</h2>' +
+        '<button type="button" data-act="closeedit">✕</button></div>' +
+        '<div class="fg"><label>New Telegram Bot Token (leave empty to keep current)</label><input id="e-tok" placeholder="Paste new BotFather token"></div>' +
+        '<div class="fg"><label>New Client /admin Password (leave empty to keep current)</label><input id="e-pw" type="password" placeholder="Min 8 characters"></div>' +
+        '<div class="acts" style="justify-content:flex-end;margin-top:16px">' +
+        '<button type="button" data-act="closeedit">Cancel</button>' +
+        '<button type="submit" class="primary">Save & Restart Shop</button>' +
+        '</div></form></div>';
+    }
+
+    root.innerHTML =
+      '<div class="mbar"><button type="button" data-act="menu">☰</button><b>Administrator Shop Website</b>' +
+      '<button type="button" class="primary" data-act="opencreate">+ Shop</button></div>' +
+      '<div class="drawer-bg' + (S.menuOpen ? ' open' : '') + '" data-act="closemenu"></div>' +
+      '<div class="app">' + sideHtml +
+      '<div class="main"><div class="head"><h1>' + (S.tab === 'shops' ? 'Client Shops' : 'Database Browser') + '</h1>' +
+      '<div class="acts"><button type="button" data-act="refresh">↻ Refresh</button>' +
+      '<button type="button" class="primary" data-act="opencreate">+ Create New Shop</button></div></div>' +
+      '<div class="content">' + bodyHtml + '</div></div></div>' + modalHtml;
+
+    if ($('createForm')) {
+      $('c-name').oninput = function () {
+        var sl = slugify($('c-name').value);
+        if (!$('c-dom').dataset.edited) {
+          $('c-dom').value = sl ? sl + '.' + S.config.baseDomain : '';
+        }
+      };
+      $('c-dom').oninput = function () { $('c-dom').dataset.edited = '1'; };
+      $('createForm').onsubmit = async function (e) {
+        e.preventDefault();
+        S.busy = true; render();
+        try {
+          var res = await api('/api/shops', {
+            shopName: $('c-name').value.trim(),
+            domain: $('c-dom').value.trim(),
+            botToken: $('c-tok').value.trim(),
+            adminPassword: $('c-pw').value,
+            salesUsername: $('c-sales').value.trim()
+          });
+          S.createOpen = false;
+          var extra = res.sslOk ? 'HTTPS active!' : ('Note: ' + (res.sslError || 'click HTTPS once DNS propagates'));
+          setMsg('ok', '✅ Shop "' + res.shop.shopName + '" created at https://' + res.shop.domain + ' (' + extra + ')');
+          await loadShops();
+        } catch (err) {
+          setMsg('err', err.message);
+        }
+        S.busy = false; render();
+      };
+    }
+
+    if ($('editEnvForm')) {
+      $('editEnvForm').onsubmit = async function (e) {
+        e.preventDefault();
+        try {
+          await api('/api/shops/' + encodeURIComponent(S.editShop.slug) + '/action', {
+            action: 'update-env',
+            botToken: $('e-tok').value.trim(),
+            adminPassword: $('e-pw').value
+          });
+          S.editShop = null;
+          setMsg('ok', '✅ Updated and restarted!');
+          await loadShops();
+        } catch (err) {
+          setMsg('err', err.message);
+        }
+        render();
+      };
+    }
+  }
+
+  function renderDbTab() {
+    var opts = S.shops.map(function (s) {
+      return '<option value="' + esc(s.slug) + '"' + (s.slug === S.dbShop ? ' selected' : '') + '>' + esc(s.shopName) + ' (' + esc(s.domain) + ')</option>';
+    }).join('');
+
+    if (!S.dbData) {
+      return '<div class="card pad"><div class="row"><select id="dbShopSel" style="max-width:360px">' + opts + '</select>' +
+        '<button type="button" class="primary" data-act="loaddb">Load Database</button></div></div>';
+    }
+
+    var hashes = S.dbData.hashes || {};
+    var kv = S.dbData.kv || {};
+    var keys = [];
+    Object.keys(hashes).sort().forEach(function (k) { keys.push({ id: 'hash:' + k, type: 'hash', key: k, count: Object.keys(hashes[k] || {}).length }); });
+    Object.keys(kv).sort().forEach(function (k) { keys.push({ id: 'kv:' + k, type: 'kv', key: k, count: null }); });
+
+    if (!keys.some(function (x) { return x.id === S.dbKey; }) && keys.length) S.dbKey = keys[0].id;
+
+    var leftHtml = keys.map(function (x) {
+      return '<button type="button" class="db-key' + (S.dbKey === x.id ? ' on' : '') + '" data-act="pickkey" data-key="' + esc(x.id) + '">' +
+        '<span>' + (x.type === 'hash' ? '# ' : '"" ') + esc(x.key) + '</span>' +
+        (x.count !== null ? '<span class="meta">' + x.count + '</span>' : '') + '</button>';
+    }).join('');
+
+    var rightHtml = '<div class="meta">Select a key on the left.</div>';
+    var sel = keys.find(function (x) { return x.id === S.dbKey; });
+    if (sel && sel.type === 'hash') {
+      var obj = hashes[sel.key] || {};
+      var entries = Object.entries(obj).filter(function (pair) {
+        return !S.dbFilter || pair[0].toLowerCase().includes(S.dbFilter.toLowerCase()) || String(pair[1]).toLowerCase().includes(S.dbFilter.toLowerCase());
+      });
+      rightHtml =
+        '<div class="row" style="margin-bottom:12px"><div><b>' + esc(sel.key) + '</b> <span class="pill warn">HASH · ' + Object.keys(obj).length + ' items</span></div>' +
+        '<div class="acts"><input id="dbSearch" placeholder="Filter..." value="' + esc(S.dbFilter) + '" style="width:170px;padding:7px 10px">' +
+        (sel.key === 'orders:v1' ? '<button type="button" class="danger" data-act="clearorders" data-slug="' + esc(S.dbShop) + '">🧹 Clear All Orders</button>' : '') +
+        '</div></div>' +
+        (entries.length === 0 ? '<div class="meta">Empty</div>' : entries.slice(0, 60).map(function (pair) {
+          var f = pair[0], v = String(pair[1]);
+          var preview = v.length > 600 && sel.key === 'product-images:v1' ? v.slice(0, 120) + '... (' + v.length + ' chars)' : v;
+          return '<div class="field-item">' +
+            '<div class="row" style="margin-bottom:6px"><code style="font-weight:700">' + esc(f) + '</code>' +
+            '<button type="button" class="danger" style="padding:4px 9px;font-size:12px" data-act="delfield" data-key="' + esc(sel.key) + '" data-field="' + esc(f) + '">Delete</button></div>' +
+            '<textarea class="codebox" rows="3" readonly>' + esc(preview) + '</textarea></div>';
+        }).join(''));
+    } else if (sel && sel.type === 'kv') {
+      var val = String(kv[sel.key] || '');
+      rightHtml =
+        '<div class="row" style="margin-bottom:12px"><div><b>' + esc(sel.key) + '</b> <span class="pill ok">KV</span></div>' +
+        '<button type="button" class="danger" data-act="delkv" data-key="' + esc(sel.key) + '">Delete Key</button></div>' +
+        '<textarea id="kvVal" class="codebox" rows="12">' + esc(val) + '</textarea>' +
+        '<div style="margin-top:10px"><button type="button" class="primary" data-act="savekv" data-key="' + esc(sel.key) + '">Save Value</button></div>';
+    }
+
+    return '<div class="card pad"><div class="row">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Shop:</b><select id="dbShopSel" style="width:280px">' + opts + '</select>' +
+      '<button type="button" data-act="loaddb">↻ Reload</button></div>' +
+      '<a class="btn" href="/api/shops/' + encodeURIComponent(S.dbShop) + '/backup">⬇ Download store.json</a>' +
+      '</div></div>' +
+      '<div class="db-wrap"><div class="card pad"><div class="db-keys">' + (leftHtml || '<div class="meta">No keys yet</div>') + '</div></div>' +
+      '<div class="card pad">' + rightHtml + '</div></div>';
+  }
+
+  document.addEventListener('click', async function (e) {
+    var tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) {
+      S.tab = tabBtn.dataset.tab;
+      S.menuOpen = false;
+      setMsg(null);
+      if (S.tab === 'db') await loadDb(S.dbShop);
+      else render();
+      return;
+    }
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var a = b.dataset.act;
+    var slug = b.dataset.slug;
+
+    try {
+      if (a === 'menu') { S.menuOpen = true; render(); }
+      else if (a === 'closemenu') { S.menuOpen = false; render(); }
+      else if (a === 'dark') { S.dark = !S.dark; document.documentElement.classList.toggle('dark', S.dark); localStorage.setItem('master_dark', S.dark ? '1' : '0'); render(); }
+      else if (a === 'logout') { await api('/api/logout', {}); S.auth = false; render(); }
+      else if (a === 'refresh') { await loadShops(); render(); }
+      else if (a === 'opencreate') { S.createOpen = true; render(); }
+      else if (a === 'closecreate') { S.createOpen = false; render(); }
+      else if (a === 'closeedit') { S.editShop = null; render(); }
+      else if (a === 'editenv') { S.editShop = S.shops.find(function (x) { return x.slug === slug; }); render(); }
+      else if (a === 'savecfg') {
+        var r = await api('/api/config', { baseDomain: $('baseDom').value.trim() });
+        S.config = r.config;
+        setMsg('ok', '✅ Default base domain saved: ' + S.config.baseDomain);
+        render();
+      }
+      else if (a === 'opendb') { S.tab = 'db'; S.dbShop = slug; await loadDb(slug); }
+      else if (a === 'loaddb') { await loadDb($('dbShopSel').value); }
+      else if (a === 'pickkey') { S.dbKey = b.dataset.key; render(); }
+      else if (a === 'clearorders') {
+        if (!confirm('Clear ALL test orders for "' + slug + '"? (Products & settings stay safe)')) return;
+        var cr = await api('/api/shops/' + encodeURIComponent(slug) + '/clear-orders', {});
+        setMsg('ok', '🧹 Cleared ' + cr.cleared + ' orders from "' + slug + '".');
+        await loadShops();
+        if (S.tab === 'db') await loadDb(slug);
+        else render();
+      }
+      else if (a === 'start' || a === 'stop' || a === 'restart' || a === 'sync' || a === 'ssl') {
+        var actName = a === 'sync' ? 'sync-code' : a;
+        var res = await api('/api/shops/' + encodeURIComponent(slug) + '/action', { action: actName });
+        if (a === 'ssl') {
+          setMsg(res.sslOk ? 'ok' : 'err', res.sslOk ? '🔒 HTTPS enabled for ' + slug : (res.sslError || 'SSL failed'));
+        } else {
+          setMsg('ok', '✅ Action "' + actName + '" completed for ' + slug);
+        }
+        await loadShops();
+        render();
+      }
+      else if (a === 'del') {
+        if (!confirm('DELETE shop "' + slug + '" permanently? This removes its database, Nginx config, and folder!')) return;
+        await api('/api/shops/' + encodeURIComponent(slug) + '/action', { action: 'delete' });
+        setMsg('ok', '🗑 Deleted shop "' + slug + '".');
+        await loadShops();
+        render();
+      }
+      else if (a === 'delfield') {
+        if (!confirm('Delete field "' + b.dataset.field + '" from ' + b.dataset.key + '?')) return;
+        await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/db', { type: 'hash', key: b.dataset.key, field: b.dataset.field, op: 'delete' });
+        await loadDb(S.dbShop);
+      }
+      else if (a === 'delkv') {
+        if (!confirm('Delete key "' + b.dataset.key + '"?')) return;
+        await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/db', { type: 'kv', key: b.dataset.key, op: 'delete' });
+        await loadDb(S.dbShop);
+      }
+      else if (a === 'savekv') {
+        await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/db', { type: 'kv', key: b.dataset.key, op: 'set', value: $('kvVal').value });
+        setMsg('ok', '✅ Saved ' + b.dataset.key);
+        await loadDb(S.dbShop);
+      }
+    } catch (err) {
+      setMsg('err', err.message);
+      render();
+    }
+  });
+
+  document.addEventListener('change', async function (e) {
+    if (e.target && e.target.id === 'dbShopSel') {
+      await loadDb(e.target.value);
+    }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'dbSearch') {
+      S.dbFilter = e.target.value;
+      render();
+      if ($('dbSearch')) $('dbSearch').focus();
+    }
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>

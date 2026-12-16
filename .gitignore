@@ -37,6 +37,8 @@ backend/.env.*
 backend/*.env
 !.env.example
 !backend/.env.example
+master-admin/.env
+!master-admin/.env.example
 
 # Local Lightsail/VPS database
 data/
