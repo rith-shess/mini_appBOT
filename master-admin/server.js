@@ -237,10 +237,13 @@ async function setupNginxAndSsl(slug, domain, port) {
     }
 }
 `;
-  await execFileAsync('sudo', ['tee', avail], { input: conf }).catch(async () => {
-    // Fallback using bash printf if execFile input isn't supported on older Node
-    await execFileAsync('sudo', ['bash', '-c', `cat > "${avail}"`], { input: conf });
-  });
+  const tmpConf = `/tmp/${siteName}.nginx.conf`;
+  fs.writeFileSync(tmpConf, conf, 'utf8');
+  try {
+    await execFileAsync('sudo', ['cp', tmpConf, avail]);
+  } finally {
+    try { fs.unlinkSync(tmpConf); } catch {}
+  }
   await execFileAsync('sudo', ['ln', '-sf', avail, enabled]);
   await execFileAsync('sudo', ['nginx', '-t']);
   await execFileAsync('sudo', ['systemctl', 'reload', 'nginx']);
