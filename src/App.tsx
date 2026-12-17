@@ -118,11 +118,11 @@ export const App: React.FC = () => {
       />
 
       {/* Main Screen Content container */}
-      <main className="flex-1 max-w-lg w-full mx-auto px-4 pt-4">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4">
         {isLoading ? (
           <div className="min-h-[50vh] flex flex-col items-center justify-center space-y-3">
             <div className="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
-            <p className="text-xs font-semibold text-slate-500">Loading INFO POS Hardware...</p>
+            <p className="text-xs font-semibold text-slate-500">Loading {settings.companyName || 'Store'}...</p>
           </div>
         ) : (
           <>

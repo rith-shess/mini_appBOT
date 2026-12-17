@@ -98,7 +98,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {filteredProducts.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -156,7 +156,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <span className="text-xs text-slate-400 font-medium">Top Rated</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {featuredProducts.slice(0, 4).map((product) => (
                 <ProductCard
                   key={product.id}
@@ -184,7 +184,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {latestProducts.slice(0, 4).map((product) => (
                 <ProductCard
                   key={product.id}

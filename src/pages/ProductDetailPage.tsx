@@ -381,7 +381,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           <h2 className="text-sm font-bold text-navy-900 uppercase tracking-wide">
             {t.product.relatedProducts}
           </h2>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {relatedProducts.slice(0, 2).map((rel) => (
               <div
                 key={rel.id}

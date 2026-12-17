@@ -120,7 +120,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
         </div>
       ) : (
         /* Products Grid for the chosen Category */
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {filteredProducts.map((product) => (
             <ProductCard
               key={product.id}
