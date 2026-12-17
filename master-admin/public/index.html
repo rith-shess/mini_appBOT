@@ -35,14 +35,19 @@
   .content { padding:22px 24px 40px; max-width:1240px; width:100%; margin:0 auto; }
   .mbar { display:none; }
   .drawer-bg { display:none; }
+  .mclose { display:none; margin-left:auto; padding:6px 10px; }
+  code { word-break:break-all; }
   @media (max-width:900px) {
     .app { flex-direction:column; padding-top:59px; }
     .mbar { display:flex; align-items:center; justify-content:space-between; gap:8px; position:fixed; top:0; left:0; right:0; z-index:25; background:var(--card); border-bottom:1px solid var(--line); padding:10px 12px; }
-    .drawer-bg.open { display:block; position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:35; }
-    .side { position:fixed; top:0; left:0; bottom:0; width:268px; max-width:84vw; z-index:40; transform:translateX(-105%); transition:transform .2s ease; }
+    .mbar b { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+    .mclose { display:inline-flex; }
+    .drawer-bg.open { display:block; position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:35; backdrop-filter:blur(2px); }
+    .side { position:fixed; top:0; left:0; bottom:0; width:268px; max-width:84vw; z-index:40; transform:translateX(-105%); transition:transform .2s ease; box-shadow:0 20px 50px rgba(0,0,0,.25); }
     .side.open { transform:translateX(0); }
     .head { display:none; }
-    .content { padding:14px 12px 32px; }
+    .content { padding:12px 12px 32px; }
+    input, select, textarea { font-size:16px; }
   }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; box-shadow:var(--shadow); }
   .pad { padding:18px; }
@@ -51,8 +56,17 @@
   .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow); }
   .stat small { color:var(--muted); font-size:12px; font-weight:600; display:block; margin-bottom:6px; }
   .stat b { font-size:24px; font-weight:800; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:16px; }
   .shop-card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px; }
+  @media (max-width:640px) {
+    .pad, .shop-card { padding:14px; border-radius:14px; }
+    .stat { padding:12px; }
+    .stat b { font-size:20px; }
+    .shop-card .acts button, .shop-card .acts a.btn { flex:1 1 calc(50% - 4px); justify-content:center; padding:9px 8px; font-size:12.5px; }
+    .db-keys { flex-direction:row !important; overflow-x:auto; padding-bottom:4px; }
+    .db-key { width:auto !important; flex:none; white-space:nowrap; }
+    #dbShopSel, #dbSearch { width:100% !important; max-width:100% !important; }
+  }
   .row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
   .pill { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; }
   .pill.ok { background:var(--okbg); color:var(--ok); }
@@ -206,7 +220,7 @@
 
     var sideHtml =
       '<div class="side' + (S.menuOpen ? ' open' : '') + '">' +
-      '<div class="brand"><div class="logo">AS</div><div>Administrator<small>Shop Control Panel</small></div></div>' +
+      '<div class="brand"><div class="logo">AS</div><div>Administrator<small>Shop Control Panel</small></div><button type="button" class="mclose" data-act="closemenu">✕</button></div>' +
       '<div class="nav">' +
       '<button class="' + (S.tab === 'shops' ? 'on' : '') + '" data-tab="shops">🏪 Client Shops</button>' +
       '<button class="' + (S.tab === 'db' ? 'on' : '') + '" data-tab="db">🗄️ Database Browser</button>' +
