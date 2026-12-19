@@ -165,21 +165,41 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
     triggerHaptic('medium');
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
         setLatitude(lat);
         setLongitude(lng);
-        setIsLocating(false);
         triggerHaptic('success');
-        setLocationSuccessMsg(`GPS Pin captured: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
 
-        // Update address field with GPS tag
-        const gpsTag = `[GPS Pin: ${lat.toFixed(5)}, ${lng.toFixed(5)}]`;
-        if (!detailedAddress.trim()) {
-          setDetailedAddress(`Current Location ${gpsTag}`);
-        } else if (!detailedAddress.includes('GPS Pin:')) {
-          setDetailedAddress(`${detailedAddress} ${gpsTag}`);
+        let resolvedAddress = '';
+        try {
+          const geoRes = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=en`,
+            { headers: { Accept: 'application/json' } }
+          );
+          if (geoRes.ok) {
+            const geo = await geoRes.json();
+            const a = geo?.address || {};
+            const street = [a.house_number, a.road || a.street || a.pedestrian].filter(Boolean).join(' ').trim();
+            const area = a.suburb || a.quarter || a.neighbourhood || a.village || a.commune || '';
+            const district = a.city_district || a.district || a.county || '';
+            const city = a.city || a.town || a.state || a.province || '';
+            const parts = [street, area, district, city].filter((v, i, arr) => v && arr.indexOf(v) === i);
+            resolvedAddress = parts.join(', ') || String(geo?.display_name || '').split(',').slice(0, 4).join(',').trim();
+          }
+        } catch {
+          // Fallback below if reverse geocoding is unreachable
+        }
+
+        setIsLocating(false);
+        setLocationSuccessMsg(
+          resolvedAddress ? `Detected: ${resolvedAddress}` : `GPS Pin captured: ${lat.toFixed(5)}, ${lng.toFixed(5)}`
+        );
+
+        const nextAddr = resolvedAddress || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        if (!detailedAddress.trim() || detailedAddress.includes('GPS Pin:') || detailedAddress.startsWith('Current Location')) {
+          setDetailedAddress(nextAddr);
         }
       },
       (error) => {
