@@ -4,6 +4,7 @@ import { Order, Product } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import { useCart } from '../hooks/useCart';
 import { useTelegram } from '../hooks/useTelegram';
+import { formatUSD } from '../utils/formatters';
 
 interface OrderHistoryPageProps {
   orders: Order[];
@@ -97,7 +98,7 @@ export const OrderHistoryPage: React.FC<OrderHistoryPageProps> = ({
                 </div>
                 <div className="text-right">
                   <div className="text-sm sm:text-base font-black text-brand-600">
-                    ${Number(order.totalAmount || 0).toFixed(2)}
+                    {formatUSD(Number(order.totalAmount || 0))}
                   </div>
                   <div className="text-[11px] text-slate-400">
                     {itemCount} {t.orderHistory.itemsLabel}
@@ -122,7 +123,7 @@ export const OrderHistoryPage: React.FC<OrderHistoryPageProps> = ({
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-bold text-navy-900 truncate">{name}</div>
                         <div className="text-[11px] text-slate-500">
-                          {item.quantity} × ${Number(item.product?.price || 0).toFixed(2)}
+                          {item.quantity} × {formatUSD(Number(item.product?.price || 0))}
                         </div>
                       </div>
                     </div>
