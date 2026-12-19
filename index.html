@@ -20,7 +20,20 @@
     />
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-brand-500 selection:text-white">
+    <div id="gt-bar" class="bg-slate-900 text-white px-3 py-1.5 flex items-center justify-end gap-2 text-xs">
+      <span class="text-slate-300 font-medium">🌐 Language:</span>
+      <div id="google_translate_element"></div>
+    </div>
     <div id="root"></div>
+    <script type="text/javascript">
+      function googleTranslateElementInit() {
+        new google.translate.TranslateElement(
+          { pageLanguage: 'en', autoDisplay: false },
+          'google_translate_element'
+        );
+      }
+    </script>
+    <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
