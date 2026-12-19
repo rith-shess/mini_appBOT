@@ -9,6 +9,7 @@ import {
   Wrench,
   LayoutGrid,
 } from 'lucide-react';
+import { ScannerGunIcon } from '../common/ScannerGunIcon';
 import { Category, CategoryId } from '../../types';
 import { useTranslation } from '../../hooks/useTranslation';
 
@@ -20,7 +21,8 @@ interface CategoryPillsProps {
 
 const iconMap: Record<string, React.FC<{ className?: string }>> = {
   Monitor,
-  Scan,
+  Scan: ScannerGunIcon,
+  ScannerGun: ScannerGunIcon,
   Printer,
   Tag,
   Layers,

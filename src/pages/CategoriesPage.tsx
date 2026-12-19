@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ArrowLeft,
 } from 'lucide-react';
+import { ScannerGunIcon } from '../components/common/ScannerGunIcon';
 import { Category, CategoryId, Product } from '../types';
 import { ProductCard } from '../components/common/ProductCard';
 import { useTranslation } from '../hooks/useTranslation';
@@ -24,7 +25,8 @@ interface CategoriesPageProps {
 
 const iconMap: Record<string, React.FC<{ className?: string }>> = {
   Monitor,
-  Scan,
+  Scan: ScannerGunIcon,
+  ScannerGun: ScannerGunIcon,
   Printer,
   Tag,
   Layers,
