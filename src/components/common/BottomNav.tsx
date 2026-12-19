@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Grid, ShoppingBag, Headphones } from 'lucide-react';
+import { Home, Grid, ShoppingBag, Headphones, ClipboardList } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useCart } from '../../hooks/useCart';
 import { useTelegram } from '../../hooks/useTelegram';
@@ -30,6 +30,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentScreen, onNavigate 
       screen: 'categories',
       label: t.nav.categories,
       icon: Grid,
+    },
+    {
+      screen: 'orders',
+      label: t.nav.orders,
+      icon: ClipboardList,
     },
     {
       screen: 'cart',

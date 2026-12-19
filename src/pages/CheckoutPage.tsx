@@ -559,13 +559,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ onBack, onOrderSucce
                 </button>
               </div>
 
-              <input
-                type="text"
+              <textarea
+                rows={2}
                 required
                 value={detailedAddress}
                 onChange={(e) => setDetailedAddress(e.target.value)}
                 placeholder={t.checkout.detailedAddressPlaceholder}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-navy-900 focus:outline-none focus:border-brand-500 focus:bg-white transition-all"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-navy-900 focus:outline-none focus:border-brand-500 focus:bg-white transition-all resize-none"
               />
 
               {/* GPS Confirmation Pill */}

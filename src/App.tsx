@@ -7,6 +7,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
+import { OrderHistoryPage } from './pages/OrderHistoryPage';
 import { ContactPage } from './pages/ContactPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { ActiveScreen, CategoryId, Product, Order, CompanySettings } from './types';
@@ -21,6 +22,14 @@ export const App: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<CategoryId | null>(null);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+  const [orderHistory, setOrderHistory] = useState<Order[]>(() => {
+    try {
+      const saved = localStorage.getItem('shop_customer_order_history');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [settings, setSettings] = useState<CompanySettings>(defaultCompanySettings);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -104,6 +113,14 @@ export const App: React.FC = () => {
 
   const handleOrderSuccess = (order: Order) => {
     setCompletedOrder(order);
+    const slimOrder: Order = { ...order, paymentProofUrl: undefined };
+    setOrderHistory((prev) => {
+      const next = [slimOrder, ...prev.filter((o) => o.orderNumber !== order.orderNumber)].slice(0, 50);
+      try {
+        localStorage.setItem('shop_customer_order_history', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
     setCurrentScreen('order-confirmation');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -155,6 +172,15 @@ export const App: React.FC = () => {
                 onBack={() => setCurrentScreen(selectedCategoryId ? 'categories' : 'home')}
                 onSelectProduct={handleSelectProduct}
                 onNavigate={handleNavigate}
+              />
+            )}
+
+            {currentScreen === 'orders' && (
+              <OrderHistoryPage
+                orders={orderHistory}
+                products={products}
+                onBrowseProducts={() => handleNavigate('home')}
+                onGoToCart={() => handleNavigate('cart')}
               />
             )}
 

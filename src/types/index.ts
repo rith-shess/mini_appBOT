@@ -155,6 +155,7 @@ export type ActiveScreen =
   | 'home'
   | 'categories'
   | 'product-detail'
+  | 'orders'
   | 'cart'
   | 'checkout'
   | 'order-confirmation'
