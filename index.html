@@ -20,15 +20,12 @@
     />
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-brand-500 selection:text-white">
-    <div id="gt-bar" class="bg-white text-slate-700 border-b border-slate-200 px-3 py-1.5 flex items-center justify-end gap-2 text-xs">
-      <span class="text-slate-600 font-medium">🌐 Language:</span>
-      <div id="google_translate_element"></div>
-    </div>
+    <div id="google_translate_element" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;"></div>
     <div id="root"></div>
     <script type="text/javascript">
       function googleTranslateElementInit() {
         new google.translate.TranslateElement(
-          { pageLanguage: 'en', autoDisplay: false },
+          { pageLanguage: 'en', includedLanguages: 'zh-CN,fr', autoDisplay: false },
           'google_translate_element'
         );
       }

@@ -87,6 +87,25 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, currentScreen, setti
             <span>{language === 'en' ? 'ខ្មែរ (KM)' : 'English (EN)'}</span>
           </button>
 
+          {/* Google Translate (Chinese / French) */}
+          <select
+            aria-label="Translate language"
+            defaultValue=""
+            onChange={(e) => {
+              const lang = e.target.value;
+              const combo = document.querySelector<HTMLSelectElement>('.goog-te-combo');
+              if (combo) {
+                combo.value = lang;
+                combo.dispatchEvent(new Event('change'));
+              }
+            }}
+            className="notranslate px-2 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50/80 hover:bg-slate-100 text-xs font-semibold text-navy-900 focus:outline-none cursor-pointer"
+          >
+            <option value="">🌐 EN</option>
+            <option value="zh-CN">中文</option>
+            <option value="fr">FR</option>
+          </select>
+
           {/* Cart Icon Button */}
           <button
             onClick={() => onNavigate('cart')}
