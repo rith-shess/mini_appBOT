@@ -22,14 +22,14 @@ interface HeroBannerProps {
 }
 
 const BANNER_ICONS = [
-  { key: 'pos', Icon: Monitor, colored: false },
-  { key: 'scanner', Icon: ScannerGunIcon, colored: true },
-  { key: 'receipt', Icon: Receipt, colored: false },
-  { key: 'drawer', Icon: Layers, colored: false },
-  { key: 'printer', Icon: Printer, colored: false },
-  { key: 'label', Icon: Tag, colored: false },
-  { key: 'pc', Icon: Laptop, colored: false },
-  { key: 'tablet', Icon: Tablet, colored: false },
+  { key: 'pos', Icon: Monitor },
+  { key: 'scanner', Icon: ScannerGunIcon },
+  { key: 'receipt', Icon: Receipt },
+  { key: 'drawer', Icon: Layers },
+  { key: 'printer', Icon: Printer },
+  { key: 'label', Icon: Tag },
+  { key: 'pc', Icon: Laptop },
+  { key: 'tablet', Icon: Tablet },
 ];
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onContact }) => {
@@ -91,12 +91,12 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onContact }) 
 
           {/* Right: 4x2 Hardware Icon Grid (clean tiles, no labels) */}
           <div className="grid grid-cols-4 gap-3 sm:gap-3.5 shrink-0 self-start md:self-center">
-            {BANNER_ICONS.map(({ key, Icon, colored }) => (
+            {BANNER_ICONS.map(({ key, Icon }) => (
               <div
                 key={key}
                 className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-950/10 border border-amber-950/10 backdrop-blur-xs flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
               >
-                <Icon className={colored ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-6 h-6 sm:w-7 sm:h-7 text-amber-950/75 stroke-[1.8]'} />
+                <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-amber-950/75 stroke-[1.8]" />
               </div>
             ))}
           </div>
