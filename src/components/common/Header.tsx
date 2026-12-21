@@ -22,21 +22,6 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, currentScreen, setti
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs transition-all">
-      {/* Top micro bar for Telegram status info */}
-      <div className="bg-navy-900 text-white text-[11px] px-3.5 py-1 flex items-center justify-between font-medium">
-        <div className="flex items-center gap-1.5 truncate">
-          <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span className="text-slate-300 truncate">
-            {isTelegram
-              ? `${t.telegram.tmaBadge} ${user ? `• @${user.username || user.firstName}` : ''}`
-              : `${t.telegram.browserModeBadge} • ${settings?.companyName || 'INFO POS'}`}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 text-slate-300">
-          <span className="text-slate-400 font-semibold tracking-wide">PHNOM PENH</span>
-        </div>
-      </div>
-
       {/* Main navigation bar */}
       <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
         {/* Brand Logo & Name */}
