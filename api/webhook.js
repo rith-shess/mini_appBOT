@@ -142,6 +142,15 @@ export default async function handler(req, res) {
         await rememberTelegramUser(msg.from.username, chatId);
       }
 
+      if (chatId && (text.startsWith('/groupid') || ((msg.chat?.type === 'group' || msg.chat?.type === 'supergroup') && text.startsWith('/start')))) {
+        const title = escapeHtml(msg.chat?.title || 'This Group');
+        await sendMessage(
+          chatId,
+          `📌 <b>${title}</b>\nGroup Chat ID: <code>${escapeHtml(chatId)}</code>\n\nCopy this ID and paste it into <b>/admin → Settings → Who receives order alerts</b> to send order alerts to this group!`
+        );
+        return res.status(200).json({ ok: true });
+      }
+
       if (chatId && text.startsWith('/start')) {
         // Automatically enforce bottom-left menu button to "Shop" -> miniAppUrl
         setMenuButton(chatId, miniAppUrl).catch(() => {});

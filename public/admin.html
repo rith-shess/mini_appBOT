@@ -770,9 +770,9 @@
       paymentCard() +
       '<div class="card"><div class="ch">Who receives order alerts</div><div class="pad" style="padding-bottom:0"><p class="meta" style="margin:0">Each new order is sent to these Telegram accounts. When one of them taps <b>Approve</b> or <b>Reject</b> on the alert, the bot automatically messages the customer. <b>Adding or removing an account here saves immediately.</b></p></div>' +
       '<div class="tw"><table style="min-width:480px"><tr><th>Telegram account</th><th>Status</th><th></th></tr>' + rec + '</table></div>' + waitingHtml() +
-      '<div class="pad"><label for="r-user" style="margin-top:0">Sales Telegram username</label><input type="text" id="r-user" placeholder="@Skybalsupport" autocapitalize="off" autocomplete="off">' +
-      '<div class="meta" style="margin-top:6px">Just type their username. They only need to open your bot and press <b>Start</b> once (Telegram requires this before a bot can message anyone). The status then changes to <b>Connected</b> by itself.</div>' +
-      '<div style="margin-top:12px"><button data-act="addrec">+ Add sales account</button></div></div></div>' +
+      '<div class="pad"><label for="r-user" style="margin-top:0">Sales Telegram @username or Group Chat ID</label><input type="text" id="r-user" placeholder="@Skybalsupport or -1001234567890" autocapitalize="off" autocomplete="off">' +
+      '<div class="meta" style="margin-top:6px"><b>Personal account:</b> type their @username and ask them to press <b>Start</b> in the bot.<br><b>Telegram Group:</b> add your bot to the group, send <code>/groupid</code> in the group, and paste the Group ID (e.g. <code>-100...</code>) here.</div>' +
+      '<div style="margin-top:12px"><button data-act="addrec">+ Add account or group</button></div></div></div>' +
       '<div class="card pad"><h2>Database Backup</h2><p class="meta">Download a full .zip backup containing your database (.json) and an <code>images/</code> folder, or restore from a backup <code>.json</code> file.</p>' +
       '<div class="acts"><button type="button" class="primary" data-act="downloadbackup">⬇ Download Full Backup (.zip)</button>' +
       '<button type="button" data-act="restorebackup">⬆ Restore Backup (.json)</button>' +
@@ -1164,8 +1164,16 @@
   }
   async function addRec() {
     captureSettings();
-    var u = $('r-user').value.trim().replace(/^@/, '');
-    if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(u)) { setMsg('err', 'Please type a valid Telegram username.'); render(); return top(); }
+    var raw = $('r-user').value.trim();
+    if (/^-?\d{5,20}$/.test(raw)) {
+      if (S.recipients.some(function (r) { return String(r.chatId || '') === raw; })) { setMsg('err', 'That group/chat ID is already in the list.'); render(); return top(); }
+      await saveRecipients(S.recipients.concat([{ chatId: raw }]), function () {
+        return '✅ Group/Chat ID ' + raw + ' added! Click "Send test" to verify.';
+      });
+      return;
+    }
+    var u = raw.replace(/^@/, '');
+    if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(u)) { setMsg('err', 'Please type a valid @username or Group Chat ID (like -1001234567890).'); render(); return top(); }
     if (S.recipients.some(function (r) { return (r.username || '').toLowerCase() === u.toLowerCase(); })) { setMsg('err', 'That account is already in the list.'); render(); return top(); }
     await saveRecipients(S.recipients.concat([{ username: u }]), function (l) {
       var me = l.filter(function (r) { return (r.username || '').toLowerCase() === u.toLowerCase(); })[0];
