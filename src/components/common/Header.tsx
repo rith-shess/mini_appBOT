@@ -94,15 +94,17 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, currentScreen, setti
             onChange={(e) => {
               const lang = e.target.value;
               if (lang === 'en') {
+                const host = window.location.hostname;
                 document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-                document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${window.location.hostname};`;
+                document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${host};`;
+                document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${host};`;
+                window.location.reload();
+                return;
               }
               const combo = document.querySelector<HTMLSelectElement>('.goog-te-combo');
               if (combo) {
                 combo.value = lang;
                 combo.dispatchEvent(new Event('change'));
-              } else if (lang === 'en') {
-                window.location.reload();
               }
             }}
             className="notranslate px-2 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50/80 hover:bg-slate-100 text-xs font-semibold text-navy-900 focus:outline-none cursor-pointer"
