@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ShoppingBag, Globe, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useCart } from '../../hooks/useCart';
@@ -15,6 +15,13 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, currentScreen, setti
   const { language, setLanguage, t } = useTranslation();
   const { totalItems } = useCart();
   const { isTelegram, user } = useTelegram();
+  const [translateLang, setTranslateLang] = useState<string>(() => {
+    const m = document.cookie.match(/(?:^|;\s*)googtrans=([^;]+)/);
+    const val = m ? decodeURIComponent(m[1]) : '';
+    if (val.endsWith('/zh-CN')) return 'zh-CN';
+    if (val.endsWith('/fr')) return 'fr';
+    return 'en';
+  });
 
   const toggleLanguage = () => {
     setLanguage(language === 'en' ? 'km' : 'en');
@@ -87,13 +94,15 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, currentScreen, setti
             <span>{language === 'en' ? 'ខ្មែរ (KM)' : 'English (EN)'}</span>
           </button>
 
-          {/* Google Translate (English / Chinese / French) */}
+          {/* Google Translate (English Default / Chinese / French) */}
           <select
             aria-label="Translate language"
-            defaultValue="en"
+            value={translateLang}
             onChange={(e) => {
               const lang = e.target.value;
+              setTranslateLang(lang);
               if (lang === 'en') {
+                setLanguage('en');
                 const host = window.location.hostname;
                 document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
                 document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${host};`;
@@ -101,6 +110,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate, currentScreen, setti
                 window.location.reload();
                 return;
               }
+              if (language !== 'en') setLanguage('en');
               const combo = document.querySelector<HTMLSelectElement>('.goog-te-combo');
               if (combo) {
                 combo.value = lang;
