@@ -276,15 +276,17 @@
 
     var modalHtml = '';
     if (S.createOpen) {
+      var d = S.createDraft || {};
       modalHtml =
         '<div class="modal-bg"><form class="modal" id="createForm">' +
         '<div class="row" style="margin-bottom:14px"><h2 style="margin:0;font-size:18px">Create New Client Shop</h2>' +
         '<button type="button" data-act="closecreate">✕</button></div>' +
-        '<div class="fg"><label>Shop Name *</label><input id="c-name" placeholder="e.g. Coffee King" required></div>' +
-        '<div class="fg"><label>Domain (Auto-generated from Shop Name) *</label><input id="c-dom" placeholder="coffee-king.' + esc(S.config.baseDomain) + '" required></div>' +
-        '<div class="fg"><label>Telegram Bot Token *</label><input id="c-tok" placeholder="123456789:AAH..." required></div>' +
-        '<div class="fg"><label>Client /admin Password (min 8 chars) *</label><input id="c-pw" type="password" minlength="8" placeholder="Password for client /admin" required></div>' +
-        '<div class="fg"><label>Sales Telegram Username (Optional)</label><input id="c-sales" placeholder="@client_sales"></div>' +
+        (S.msg && S.msg.t === 'err' ? '<div class="msg err">' + esc(S.msg.x) + '</div>' : '') +
+        '<div class="fg"><label>Shop Name *</label><input id="c-name" placeholder="e.g. Coffee King" value="' + esc(d.shopName || '') + '" required></div>' +
+        '<div class="fg"><label>Domain (Auto-generated from Shop Name) *</label><input id="c-dom" placeholder="coffee-king.' + esc(S.config.baseDomain) + '" value="' + esc(d.domain || '') + '" required></div>' +
+        '<div class="fg"><label>Telegram Bot Token *</label><input id="c-tok" placeholder="123456789:AAH..." value="' + esc(d.botToken || '') + '" required></div>' +
+        '<div class="fg"><label>Client /admin Password (min 8 chars) *</label><input id="c-pw" type="password" minlength="8" placeholder="Password for client /admin" value="' + esc(d.adminPassword || '') + '" required></div>' +
+        '<div class="fg"><label>Sales Telegram Username (Optional)</label><input id="c-sales" placeholder="@client_sales" value="' + esc(d.salesUsername || '') + '"></div>' +
         '<div class="acts" style="justify-content:flex-end;margin-top:16px">' +
         '<button type="button" data-act="closecreate">Cancel</button>' +
         '<button type="submit" class="primary"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Creating Shop...' : 'Create & Launch Shop') + '</button>' +
@@ -322,16 +324,20 @@
       $('c-dom').oninput = function () { $('c-dom').dataset.edited = '1'; };
       $('createForm').onsubmit = async function (e) {
         e.preventDefault();
+        var payload = {
+          shopName: $('c-name').value.trim(),
+          domain: $('c-dom').value.trim(),
+          botToken: $('c-tok').value.trim(),
+          adminPassword: $('c-pw').value,
+          salesUsername: $('c-sales').value.trim()
+        };
+        S.createDraft = payload;
+        setMsg(null);
         S.busy = true; render();
         try {
-          var res = await api('/api/shops', {
-            shopName: $('c-name').value.trim(),
-            domain: $('c-dom').value.trim(),
-            botToken: $('c-tok').value.trim(),
-            adminPassword: $('c-pw').value,
-            salesUsername: $('c-sales').value.trim()
-          });
+          var res = await api('/api/shops', payload);
           S.createOpen = false;
+          S.createDraft = null;
           var extra = res.sslOk ? 'HTTPS active!' : ('Note: ' + (res.sslError || 'click HTTPS once DNS propagates'));
           setMsg('ok', '✅ Shop "' + res.shop.shopName + '" created at https://' + res.shop.domain + ' (' + extra + ')');
           await loadShops();
@@ -445,8 +451,8 @@
       else if (a === 'dark') { S.dark = !S.dark; document.documentElement.classList.toggle('dark', S.dark); localStorage.setItem('master_dark', S.dark ? '1' : '0'); render(); }
       else if (a === 'logout') { await api('/api/logout', {}); S.auth = false; render(); }
       else if (a === 'refresh') { await loadShops(); render(); }
-      else if (a === 'opencreate') { S.createOpen = true; render(); }
-      else if (a === 'closecreate') { S.createOpen = false; render(); }
+      else if (a === 'opencreate') { S.createOpen = true; S.createDraft = null; setMsg(null); render(); }
+      else if (a === 'closecreate') { S.createOpen = false; S.createDraft = null; setMsg(null); render(); }
       else if (a === 'closeedit') { S.editShop = null; render(); }
       else if (a === 'editenv') { S.editShop = S.shops.find(function (x) { return x.slug === slug; }); render(); }
       else if (a === 'savecfg') {
