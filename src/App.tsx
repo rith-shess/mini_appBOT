@@ -61,6 +61,12 @@ export const App: React.FC = () => {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (settings?.companyName) {
+      document.title = settings.companyName;
+    }
+  }, [settings?.companyName]);
+
   // Telegram native BackButton support
   useEffect(() => {
     if (!webApp?.BackButton) return;
