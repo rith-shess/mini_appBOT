@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Shop Admin Dashboard</title>
+<script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
 <style>
   :root {
     --bg:#f4f7f6; --card:#ffffff; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -117,6 +118,10 @@
   .pills { display:flex; gap:6px; flex-wrap:wrap; }
   .pillbtn { border:1px solid var(--line); background:var(--card); color:var(--muted); padding:7px 13px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; }
   .pillbtn.on { background:var(--brand-soft); color:var(--brand-ink); border-color:var(--brand); }
+  .icon-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(42px,1fr)); gap:6px; max-height:210px; overflow-y:auto; padding:8px; border:1px solid var(--line); border-radius:12px; background:var(--bg); margin-top:8px; }
+  .icon-opt { width:100%; height:40px; padding:0; display:grid; place-items:center; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--text); }
+  .icon-opt:hover { border-color:var(--brand); color:var(--brand-ink); }
+  .icon-opt.on { background:var(--brand); color:#fff; border-color:var(--brand); }
 
   .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
   @media (max-width:960px) { .stats { grid-template-columns:repeat(2,1fr); } }
@@ -247,6 +252,19 @@
     var d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
     return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  function iconSvg(name, sz) {
+    sz = sz || 20;
+    if (name === 'Scan' || name === 'ScannerGun') {
+      return '<svg viewBox="0 0 64 64" width="' + sz + '" height="' + sz + '" fill="none"><path d="M17 20C17 12 28 8 41 10L53 12C55 12.5 56 14.5 55.2 17L50.5 31C49.5 33.5 47 34.5 44 34L22 30C18.5 29 17 25 17 20Z" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M20 29.5L10 50.5C9 53 10.5 55.5 13.5 56.5L17.5 57.5C20 58 22 56.5 22.8 54L31.5 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M31.5 32C34.5 33.5 34.5 39 30 41L27 40.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+    }
+    var def = window.lucide && window.lucide.icons && window.lucide.icons[name];
+    if (!def) return '<span style="font-size:10px">' + esc(name.slice(0, 4)) + '</span>';
+    var children = def.map(function (el) {
+      var attrs = Object.keys(el[1] || {}).map(function (k) { return k + '="' + esc(el[1][k]) + '"'; }).join(' ');
+      return '<' + el[0] + ' ' + attrs + '/>';
+    }).join('');
+    return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + children + '</svg>';
   }
   function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([a-zA-Z0-9_-]{11})/i); return m ? m[1] : ''; }
   function ytPreview(u) { var id = ytId(u); return id ? '<img src="https://img.youtube.com/vi/' + id + '/mqdefault.jpg" alt="Video preview" style="width:220px;max-width:100%;border-radius:10px;margin-top:8px;display:block">' : ''; }
@@ -743,8 +761,11 @@
         : '<span class="meta">None (using built-in icon)</span>';
       form = '<div class="card pad"><b>' + (f.isNew ? 'New category' : 'Edit category') + '</b><div class="row"><div><label for="c-en">Name (English) *</label><input type="text" id="c-en" value="' + esc(f.name.en) + '"></div>' +
         '<div><label for="c-km">Name (Khmer, optional)</label><input type="text" id="c-km" value="' + esc(f.name.km) + '"></div></div>' +
-        '<div class="row"><div><label for="c-icon-search">Search built-in icon (' + ICONS.length + ' icons)</label><input type="text" id="c-icon-search" value="' + esc(f.iconSearch || '') + '" placeholder="Type e.g. Dumbbell, Shirt, Coffee, Scan..."></div>' +
-        '<div><label for="c-icon">Icon in the shop</label><select id="c-icon">' + filteredIcons.map(function (i) { return '<option' + (i === f.iconName ? ' selected' : '') + '>' + i + '</option>'; }).join('') + '</select></div></div>' +
+        '<label for="c-icon-search">Pick an icon (' + ICONS.length + ' icons)</label><input type="text" id="c-icon-search" value="' + esc(f.iconSearch || '') + '" placeholder="Search e.g. Dumbbell, Shirt, Coffee, Scan...">' +
+        '<input type="hidden" id="c-icon" value="' + esc(f.iconName || 'Monitor') + '">' +
+        '<div class="icon-grid">' + filteredIcons.map(function (i) {
+          return '<button type="button" class="icon-opt' + (i === f.iconName ? ' on' : '') + '" data-act="pickcaticon" data-id="' + esc(i) + '" title="' + esc(i) + '">' + iconSvg(i, 20) + '</button>';
+        }).join('') + '</div>' +
         '<label>Or upload your own custom icon (optional)</label>' +
         '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' + customPreview +
         '<button type="button" data-act="caticon">Upload Icon Image</button>' +
@@ -755,8 +776,8 @@
     var rowsHtml = S.cats.map(function (c) {
       var n = S.products.filter(function (p) { return p.categoryId === c.id; }).length;
       var iconCell = c.iconUrl
-        ? '<img src="' + esc(c.iconUrl) + '" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:6px;margin-right:6px">Custom'
-        : esc(c.iconName);
+        ? '<img src="' + esc(c.iconUrl) + '" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:6px">'
+        : '<span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--brand-soft);color:var(--brand-ink)" title="' + esc(c.iconName) + '">' + iconSvg(c.iconName, 17) + '</span>';
       return '<tr><td><div class="nm">' + esc(c.name.en) + '</div><div class="sub">' + esc(c.name.km) + '</div></td><td>' + iconCell + '</td><td>' + n + '</td>' +
         '<td><div class="acts"><button data-act="editcat" data-id="' + esc(c.id) + '">Edit</button><button class="danger" data-act="delcat" data-id="' + esc(c.id) + '">Delete</button></div></td></tr>';
     }).join('');
@@ -1277,6 +1298,7 @@
     else if (a === 'logout') logout(); else if (a === 'import') importDefaults();
     else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, iconName: 'Monitor', iconUrl: '' }; setMsg(null); render(); }
     else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName, iconUrl: c.iconUrl || '' }; setMsg(null); render(); }
+    else if (a === 'pickcaticon') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconName = id; render(); } }
     else if (a === 'caticon') { $('c-icon-file').click(); }
     else if (a === 'caticonclear') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconName = $('c-icon').value; S.catForm.iconUrl = ''; render(); } }
     else if (a === 'slogo') { $('s-logo-file').click(); }
