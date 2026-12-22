@@ -5,7 +5,7 @@ import { hasValidAdminSession } from './_admin.js';
 
 const KEY = 'categories:v1';
 const ID_RE = /^[a-z0-9-]{1,40}$/;
-const ICONS = ['Monitor', 'Scan', 'Printer', 'Tag', 'Layers', 'FileText', 'Wrench'];
+const ICON_RE = /^[A-Za-z0-9]{2,40}$/;
 
 function clean(c) {
   if (!c || typeof c !== 'object' || !ID_RE.test(String(c.id || ''))) return null;
@@ -13,11 +13,16 @@ function clean(c) {
   if (!en) return null;
   const km = String(c.name?.km || '').trim().slice(0, 60) || en;
   const d = (v) => String(v || '').trim().slice(0, 200);
+  const rawIconUrl = typeof c.iconUrl === 'string' ? c.iconUrl.trim() : '';
+  const iconUrl = (rawIconUrl.startsWith('data:image/') || rawIconUrl.startsWith('https://')) && rawIconUrl.length <= 120000
+    ? rawIconUrl
+    : undefined;
   return {
     id: c.id,
     name: { en, km },
     description: { en: d(c.description?.en) || en, km: d(c.description?.km) || km },
-    iconName: ICONS.includes(c.iconName) ? c.iconName : 'Monitor',
+    iconName: ICON_RE.test(String(c.iconName || '')) ? c.iconName : 'Monitor',
+    ...(iconUrl ? { iconUrl } : {}),
     order: Number.isFinite(c.order) ? c.order : 0,
   };
 }

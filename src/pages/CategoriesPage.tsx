@@ -1,19 +1,9 @@
 import React, { useState } from 'react';
-import {
-  Monitor,
-  Scan,
-  Printer,
-  Tag,
-  Layers,
-  FileText,
-  Wrench,
-  ChevronRight,
-  ArrowLeft,
-} from 'lucide-react';
-import { ScannerGunIcon } from '../components/common/ScannerGunIcon';
+import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Category, CategoryId, Product } from '../types';
 import { ProductCard } from '../components/common/ProductCard';
 import { useTranslation } from '../hooks/useTranslation';
+import { CategoryIcon } from '../components/common/CategoryIcon';
 
 interface CategoriesPageProps {
   categories: Category[];
@@ -22,17 +12,6 @@ interface CategoriesPageProps {
   onSelectProduct: (product: Product) => void;
   onCategoryChange?: (categoryId: CategoryId | null) => void;
 }
-
-const iconMap: Record<string, React.FC<{ className?: string }>> = {
-  Monitor,
-  Scan: ScannerGunIcon,
-  ScannerGun: ScannerGunIcon,
-  Printer,
-  Tag,
-  Layers,
-  FileText,
-  Wrench,
-};
 
 export const CategoriesPage: React.FC<CategoriesPageProps> = ({
   categories,
@@ -86,7 +65,6 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
       {!activeCategory ? (
         <div className="space-y-2.5">
           {categories.map((category) => {
-            const Icon = iconMap[category.iconName] || Monitor;
             const categoryName = category.name[language] || category.name.en;
             const categoryDesc = category.description[language] || category.description.en;
             const count = products.filter((p) => p.categoryId === category.id).length;
@@ -99,7 +77,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="w-12 h-12 rounded-xl bg-brand-50 group-hover:bg-brand-600 text-brand-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-xs">
-                    <Icon className="w-6 h-6" />
+                    <CategoryIcon iconName={category.iconName} iconUrl={category.iconUrl} className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-sm font-bold text-navy-900 group-hover:text-brand-600 transition-colors truncate">

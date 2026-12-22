@@ -1,34 +1,14 @@
 import React from 'react';
-import {
-  Monitor,
-  Scan,
-  Printer,
-  Tag,
-  Layers,
-  FileText,
-  Wrench,
-  LayoutGrid,
-} from 'lucide-react';
-import { ScannerGunIcon } from '../common/ScannerGunIcon';
+import { LayoutGrid } from 'lucide-react';
 import { Category, CategoryId } from '../../types';
 import { useTranslation } from '../../hooks/useTranslation';
+import { CategoryIcon } from '../common/CategoryIcon';
 
 interface CategoryPillsProps {
   categories: Category[];
   selectedCategoryId: CategoryId | 'all';
   onSelectCategory: (id: CategoryId | 'all') => void;
 }
-
-const iconMap: Record<string, React.FC<{ className?: string }>> = {
-  Monitor,
-  Scan: ScannerGunIcon,
-  ScannerGun: ScannerGunIcon,
-  Printer,
-  Tag,
-  Layers,
-  FileText,
-  Wrench,
-};
 
 export const CategoryPills: React.FC<CategoryPillsProps> = ({
   categories,
@@ -55,7 +35,6 @@ export const CategoryPills: React.FC<CategoryPillsProps> = ({
       {/* Individual category pills */}
       {categories.map((cat) => {
         const isSelected = selectedCategoryId === cat.id;
-        const IconComponent = iconMap[cat.iconName] || Monitor;
         const name = cat.name[language] || cat.name.en;
 
         return (
@@ -68,7 +47,11 @@ export const CategoryPills: React.FC<CategoryPillsProps> = ({
                 : 'bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
             }`}
           >
-            <IconComponent className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-brand-600'}`} />
+            <CategoryIcon
+              iconName={cat.iconName}
+              iconUrl={cat.iconUrl}
+              className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-brand-600'}`}
+            />
             <span>{name}</span>
             {cat.itemCount !== undefined && (
               <span

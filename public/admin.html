@@ -224,7 +224,7 @@
     kb: { enabled: true, bankName: 'KB PRASAC Bank', accountName: 'INFO POS HARDWARE (USD)', accountNumber: '100 234 567 890 (USD)', qrImageUrl: '', instructions: 'Transfer via KB PRASAC / KB Mobile app' }
   };
   var PAYMENT_IDS = ['aba', 'bakong', 'kb'], PAYMENT_LABEL = { aba: '1. ABA Bank', bakong: '2. Bakong KHQR', kb: '3. KB PRASAC Bank' };
-  var ICONS = ['Monitor', 'Scan', 'Printer', 'Tag', 'Layers', 'FileText', 'Wrench'];
+  var ICONS = ['Monitor','Scan','ScannerGun','Printer','Tag','Layers','FileText','Wrench','Cpu','Laptop','Tablet','Smartphone','Headphones','Speaker','Camera','Video','Tv','Watch','Keyboard','Mouse','HardDrive','Wifi','Bluetooth','Battery','Plug','Server','Database','Router','Gamepad2','Mic','Radio','Disc','Usb','QrCode','Barcode','Dumbbell','Bike','Trophy','Medal','Award','Timer','Activity','HeartPulse','Flame','Zap','Target','Flag','Footprints','Waves','Mountain','Compass','Tent','Swords','Shield','Shirt','ShoppingBag','ShoppingCart','Store','Package','Gift','Gem','Crown','Glasses','Umbrella','Scissors','Palette','Brush','Sparkles','Star','Heart','Sun','Moon','Feather','Ribbon','Coffee','CupSoda','Utensils','UtensilsCrossed','Pizza','Cake','Cookie','Croissant','IceCreamCone','Apple','Banana','Cherry','Grape','Carrot','Salad','Soup','Beef','Fish','Egg','Milk','Wine','Beer','Martini','ChefHat','Home','Sofa','Bed','Lamp','Fan','AirVent','Refrigerator','Microwave','Bath','ShowerHead','Key','Lock','Hammer','Axe','Paintbrush','Ruler','Briefcase','Backpack','BookOpen','Notebook','PenTool','Folder','Mail','Bell','Calendar','Clock','MapPin','Truck','Car','Plane','Ship','Box','Boxes','Receipt','CreditCard','Wallet','Banknote','Coins','Percent','BadgeCheck','ShieldCheck','ThumbsUp','Users','User','Smile','Music','Film','Image','Globe','Leaf','Trees','Flower2','PawPrint','Baby','Pill','Stethoscope','Microscope','GraduationCap','Rocket','Anchor'];
   var PLACEHOLDER = 'https://placehold.co/800x600/0f172a/ffffff?text=POS';
   var DEFAULT_DESC_KM = 'ឧបករណ៍ POS Hardware គុណភាពស្តង់ដារ។';
 
@@ -735,14 +735,29 @@
   function catsTab() {
     var f = S.catForm, form = '';
     if (f) {
+      var q = (f.iconSearch || '').toLowerCase();
+      var filteredIcons = ICONS.filter(function (i) { return !q || i.toLowerCase().indexOf(q) !== -1; });
+      if (filteredIcons.indexOf(f.iconName) === -1 && f.iconName) filteredIcons.unshift(f.iconName);
+      var customPreview = f.iconUrl
+        ? '<img src="' + esc(f.iconUrl) + '" style="width:36px;height:36px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff">'
+        : '<span class="meta">None (using built-in icon)</span>';
       form = '<div class="card pad"><b>' + (f.isNew ? 'New category' : 'Edit category') + '</b><div class="row"><div><label for="c-en">Name (English) *</label><input type="text" id="c-en" value="' + esc(f.name.en) + '"></div>' +
         '<div><label for="c-km">Name (Khmer, optional)</label><input type="text" id="c-km" value="' + esc(f.name.km) + '"></div></div>' +
-        '<label for="c-icon">Icon in the shop</label><select id="c-icon">' + ICONS.map(function (i) { return '<option' + (i === f.iconName ? ' selected' : '') + '>' + i + '</option>'; }).join('') + '</select>' +
+        '<div class="row"><div><label for="c-icon-search">Search built-in icon (' + ICONS.length + ' icons)</label><input type="text" id="c-icon-search" value="' + esc(f.iconSearch || '') + '" placeholder="Type e.g. Dumbbell, Shirt, Coffee, Scan..."></div>' +
+        '<div><label for="c-icon">Icon in the shop</label><select id="c-icon">' + filteredIcons.map(function (i) { return '<option' + (i === f.iconName ? ' selected' : '') + '>' + i + '</option>'; }).join('') + '</select></div></div>' +
+        '<label>Or upload your own custom icon (optional)</label>' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' + customPreview +
+        '<button type="button" data-act="caticon">Upload Icon Image</button>' +
+        (f.iconUrl ? '<button type="button" class="danger" data-act="caticonclear">Remove Custom Icon</button>' : '') +
+        '<input type="file" id="c-icon-file" accept="image/*" style="display:none"></div>' +
         '<div style="margin-top:14px;display:flex;gap:8px"><button class="primary" data-act="savecat">Save category</button><button data-act="cancelcat">Cancel</button></div></div>';
     }
     var rowsHtml = S.cats.map(function (c) {
       var n = S.products.filter(function (p) { return p.categoryId === c.id; }).length;
-      return '<tr><td><div class="nm">' + esc(c.name.en) + '</div><div class="sub">' + esc(c.name.km) + '</div></td><td>' + esc(c.iconName) + '</td><td>' + n + '</td>' +
+      var iconCell = c.iconUrl
+        ? '<img src="' + esc(c.iconUrl) + '" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:6px;margin-right:6px">Custom'
+        : esc(c.iconName);
+      return '<tr><td><div class="nm">' + esc(c.name.en) + '</div><div class="sub">' + esc(c.name.km) + '</div></td><td>' + iconCell + '</td><td>' + n + '</td>' +
         '<td><div class="acts"><button data-act="editcat" data-id="' + esc(c.id) + '">Edit</button><button class="danger" data-act="delcat" data-id="' + esc(c.id) + '">Delete</button></div></td></tr>';
     }).join('');
     return form + '<div class="card"><div class="tw"><table style="min-width:480px"><tr><th>Name (EN / KM)</th><th>Icon</th><th>Products</th><th></th></tr>' + rowsHtml + '</table></div></div>';
@@ -1049,8 +1064,8 @@
     if (f.isNew) {
       var id = slug(en) || ('cat-' + Date.now().toString(36)), base = id, n = 2;
       while (S.cats.some(function (c) { return c.id === id; })) id = base.slice(0, 36) + '-' + n++;
-      cat = { id: id, name: { en: en, km: km || en }, description: { en: en, km: km || en }, iconName: $('c-icon').value, order: S.cats.length };
-    } else cat = Object.assign({}, f.orig, { name: { en: en, km: km || en }, iconName: $('c-icon').value });
+      cat = { id: id, name: { en: en, km: km || en }, description: { en: en, km: km || en }, iconName: $('c-icon').value, iconUrl: f.iconUrl || undefined, order: S.cats.length };
+    } else cat = Object.assign({}, f.orig, { name: { en: en, km: km || en }, iconName: $('c-icon').value, iconUrl: f.iconUrl || undefined });
     var list = S.cats.filter(function (c) { return c.id !== cat.id; }).concat([cat]);
     try { await writeCats(list, [cat]); await loadAll(); S.catForm = null; setMsg('ok', '✅ Category saved.'); } catch (e) { if (!expired(e)) setMsg('err', 'Could not save: ' + e.message); }
     render();
@@ -1260,8 +1275,10 @@
     else if (a === 'del') removeProduct(id); else if (a === 'save') saveProduct();
     else if (a === 'cancel') { S.tab = 'products'; S.editing = null; S.draft = null; S.photo = null; setMsg(null); render(); }
     else if (a === 'logout') logout(); else if (a === 'import') importDefaults();
-    else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, iconName: 'Monitor' }; setMsg(null); render(); }
-    else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName }; setMsg(null); render(); }
+    else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, iconName: 'Monitor', iconUrl: '' }; setMsg(null); render(); }
+    else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName, iconUrl: c.iconUrl || '' }; setMsg(null); render(); }
+    else if (a === 'caticon') { $('c-icon-file').click(); }
+    else if (a === 'caticonclear') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconName = $('c-icon').value; S.catForm.iconUrl = ''; render(); } }
     else if (a === 'slogo') { $('s-logo-file').click(); }
     else if (a === 'slogoreset') { S.shopLogoData = ''; S.settings.logoUrl = ''; $('s-logo-box').innerHTML = shopLogoBoxHtml(); }
     else if (a === 'dlogo') { $('d-' + id + '-file').click(); }
@@ -1273,7 +1290,16 @@
     else if (a === 'savesettings') saveSettings(); else if (a === 'downloadbackup') { window.location.href = '/api/backup'; } else if (a === 'restorebackup') { $('restore-file').click(); } else if (a === 'addrec') addRec(); else if (a === 'addgroup') addGroup(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
     else if (a === 'savecat') saveCat(); else if (a === 'cancelcat') { S.catForm = null; render(); } else if (a === 'delcat') delCat(id);
   });
-  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'f-video' && $('ytPrev')) $('ytPrev').innerHTML = ytPreview(e.target.value); });
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'f-video' && $('ytPrev')) $('ytPrev').innerHTML = ytPreview(e.target.value);
+    if (e.target && e.target.id === 'c-icon-search' && S.catForm) {
+      S.catForm.name = { en: $('c-en').value, km: $('c-km').value };
+      S.catForm.iconName = $('c-icon').value;
+      S.catForm.iconSearch = e.target.value;
+      render();
+      if ($('c-icon-search')) { $('c-icon-search').focus(); $('c-icon-search').setSelectionRange(e.target.value.length, e.target.value.length); }
+    }
+  });
   document.addEventListener('change', function (e) {
     var dt = e.target && /^d-(pickup|vet|jnt)-enabled$/.exec(e.target.id || '');
     if (dt) { captureSettings(); render(); return; }
@@ -1284,6 +1310,29 @@
     if (lm) { var lf = e.target.files && e.target.files[0]; e.target.value = ''; if (lf) setLogo(lm[1], lf); return; }
     var pmf = e.target && /^p-(aba|bakong|kb)-file$/.exec(e.target.id || '');
     if (pmf) { var qf = e.target.files && e.target.files[0]; e.target.value = ''; if (qf) setPaymentQr(pmf[1], qf); return; }
+    if (e.target && e.target.id === 'c-icon-file' && e.target.files && e.target.files[0]) {
+      var icf = e.target.files[0]; e.target.value = '';
+      var rdr = new FileReader();
+      rdr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+          var cx = cv.getContext('2d');
+          var sc = Math.min(128 / img.width, 128 / img.height);
+          var w = img.width * sc, h = img.height * sc;
+          cx.drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h);
+          if (S.catForm) {
+            S.catForm.name = { en: $('c-en').value, km: $('c-km').value };
+            S.catForm.iconName = $('c-icon').value;
+            S.catForm.iconUrl = cv.toDataURL('image/png');
+            render();
+          }
+        };
+        img.src = rdr.result;
+      };
+      rdr.readAsDataURL(icf);
+      return;
+    }
     if (e.target && e.target.id === 'restore-file' && e.target.files && e.target.files[0]) { var rf = e.target.files[0]; e.target.value = ''; restoreBackupFile(rf); return; }
     if (e.target && e.target.id === 'file' && e.target.files && e.target.files[0]) { var f = e.target.files[0]; e.target.value = ''; takePhoto(f); }
   });

@@ -11,6 +11,7 @@ export interface Category {
     km: string;
   };
   iconName: string;
+  iconUrl?: string;
   itemCount?: number;
 }
 
