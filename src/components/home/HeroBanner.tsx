@@ -1,47 +1,31 @@
 import React from 'react';
-import {
-  ArrowRight,
-  Shield,
-  Truck,
-  Headset,
-  Sparkles,
-  Monitor,
-  Receipt,
-  Layers,
-  Printer,
-  Tag,
-  Laptop,
-  Tablet,
-} from 'lucide-react';
+import { ArrowRight, Shield, Truck, Headset, Sparkles } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
-import { ScannerGunIcon } from '../common/ScannerGunIcon';
+import { CompanySettings } from '../../types';
+import { CategoryIcon } from '../common/CategoryIcon';
 
 interface HeroBannerProps {
   onExplore: () => void;
   onContact: () => void;
+  settings?: CompanySettings;
 }
 
-const BANNER_ICONS = [
-  { key: 'pos', Icon: Monitor },
-  { key: 'scanner', Icon: ScannerGunIcon },
-  { key: 'receipt', Icon: Receipt },
-  { key: 'drawer', Icon: Layers },
-  { key: 'printer', Icon: Printer },
-  { key: 'label', Icon: Tag },
-  { key: 'pc', Icon: Laptop },
-  { key: 'tablet', Icon: Tablet },
-];
+const DEFAULT_BANNER_ICONS = ['Monitor', 'ScannerGun', 'Receipt', 'Layers', 'Printer', 'Tag', 'Laptop', 'Tablet'];
 
-export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onContact }) => {
+export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onContact, settings }) => {
   const { t } = useTranslation();
+  const c1 = settings?.heroColor1;
+  const c2 = settings?.heroColor2;
+  const bgGradient =
+    c1 && c2
+      ? `linear-gradient(125deg, ${c1} 0%, ${c2} 55%, ${c1} 100%)`
+      : 'linear-gradient(125deg, #facc15 0%, #eab308 28%, #ca8a04 56%, #eab308 80%, #fde047 100%)';
+  const icons = (settings?.heroIcons ? settings.heroIcons.split(',').map((s) => s.trim()).filter(Boolean) : DEFAULT_BANNER_ICONS).slice(0, 8);
 
   return (
     <div
-      className="relative overflow-hidden rounded-3xl border border-yellow-300/60 text-white p-5 sm:p-7 shadow-[inset_0_1px_0_rgba(255,252,220,0.6),0_14px_34px_-10px_rgba(161,98,7,0.45)]"
-      style={{
-        background:
-          'linear-gradient(125deg, #facc15 0%, #eab308 28%, #ca8a04 56%, #eab308 80%, #fde047 100%)',
-      }}
+      className="relative overflow-hidden rounded-3xl border border-white/30 text-white p-5 sm:p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_14px_34px_-10px_rgba(15,23,42,0.35)]"
+      style={{ background: bgGradient }}
     >
       {/* Brushed metallic gold diagonal sheen */}
       <div
@@ -58,17 +42,17 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onContact }) 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           {/* Left: Badge, Headline, Subtitle, CTAs */}
           <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/15 border border-amber-950/10 text-white text-xs font-semibold mb-3 shadow-xs backdrop-blur-sm">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/15 border border-white/20 text-white text-xs font-semibold mb-3 shadow-xs backdrop-blur-sm">
               <Sparkles className="w-3.5 h-3.5 text-yellow-100" />
-              <span>{t.home.promoBadge}</span>
+              <span>{settings?.heroBadge || t.home.promoBadge}</span>
             </div>
 
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight drop-shadow-sm">
-              {t.home.promoTitle}
+              {settings?.heroTitle || t.home.promoTitle}
             </h1>
 
-            <p className="mt-2 text-xs sm:text-sm text-amber-50/95 max-w-md leading-relaxed font-normal drop-shadow-xs">
-              {t.home.promoSubtitle}
+            <p className="mt-2 text-xs sm:text-sm text-white/90 max-w-md leading-relaxed font-normal drop-shadow-xs">
+              {settings?.heroSubtitle || t.home.promoSubtitle}
             </p>
 
             <div className="mt-4 flex items-center gap-2.5 flex-wrap">
@@ -91,12 +75,12 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onContact }) 
 
           {/* Right: 4x2 Hardware Icon Grid (clean tiles, no labels) */}
           <div className="grid grid-cols-4 gap-3 sm:gap-3.5 shrink-0 self-start md:self-center">
-            {BANNER_ICONS.map(({ key, Icon }) => (
+            {icons.map((iconName, idx) => (
               <div
-                key={key}
-                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-950/10 border border-amber-950/10 backdrop-blur-xs flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
+                key={`${iconName}-${idx}`}
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-black/15 border border-white/20 backdrop-blur-xs flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
               >
-                <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-amber-950/75 stroke-[1.8]" />
+                <CategoryIcon iconName={iconName} className="w-6 h-6 sm:w-7 sm:h-7 text-white/90 stroke-[1.8]" />
               </div>
             ))}
           </div>

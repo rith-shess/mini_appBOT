@@ -2,7 +2,7 @@
 import { storeConfigured, redis } from './_store.js';
 
 const KEY = 'settings:v1';
-export const PUBLIC_FIELDS = ['phoneNumber', 'facebookUrl', 'telegramSupportUser', 'salesTelegramAccount', 'workingHours', 'showroomAddress', 'companyName', 'tagline', 'headerBadge', 'logoUrl'];
+export const PUBLIC_FIELDS = ['phoneNumber', 'facebookUrl', 'telegramSupportUser', 'salesTelegramAccount', 'workingHours', 'showroomAddress', 'companyName', 'tagline', 'headerBadge', 'logoUrl', 'heroBadge', 'heroTitle', 'heroSubtitle', 'heroColor1', 'heroColor2', 'heroIcons'];
 
 /** Like readSettings, but throws if the database can't be read, so a save never overwrites real data with an empty object. */
 export async function readSettingsStrict() {

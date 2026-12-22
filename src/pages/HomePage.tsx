@@ -4,12 +4,13 @@ import { HeroBanner } from '../components/home/HeroBanner';
 import { CategoryPills } from '../components/home/CategoryPills';
 import { SearchBar } from '../components/home/SearchBar';
 import { ProductCard } from '../components/common/ProductCard';
-import { Category, CategoryId, Product, ActiveScreen } from '../types';
+import { Category, CategoryId, Product, ActiveScreen, CompanySettings } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 
 interface HomePageProps {
   categories: Category[];
   products: Product[];
+  settings?: CompanySettings;
   onSelectProduct: (product: Product) => void;
   onSelectCategory: (categoryId: CategoryId) => void;
   onNavigate: (screen: ActiveScreen) => void;
@@ -18,6 +19,7 @@ interface HomePageProps {
 export const HomePage: React.FC<HomePageProps> = ({
   categories,
   products,
+  settings,
   onSelectProduct,
   onSelectCategory,
   onNavigate,
@@ -115,6 +117,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <HeroBanner
             onExplore={() => onNavigate('categories')}
             onContact={() => onNavigate('contact')}
+            settings={settings}
           />
 
           {/* Quick Categories Bar */}

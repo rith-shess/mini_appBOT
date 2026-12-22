@@ -17,8 +17,14 @@ const RULES = {
   companyName: (v) => v.length <= 60 && !/[<>\u0000-\u001f]/.test(v),
   tagline: (v) => v.length <= 80 && !/[<>\u0000-\u001f]/.test(v),
   headerBadge: (v) => v.length <= 20 && !/[<>\u0000-\u001f]/.test(v),
+  heroBadge: (v) => v.length <= 40 && !/[<>\u0000-\u001f]/.test(v),
+  heroTitle: (v) => v.length <= 80 && !/[<>\u0000-\u001f]/.test(v),
+  heroSubtitle: (v) => v.length <= 180 && !/[<>\u0000-\u001f]/.test(v),
+  heroColor1: (v) => /^#[0-9a-fA-F]{6}$/.test(v),
+  heroColor2: (v) => /^#[0-9a-fA-F]{6}$/.test(v),
+  heroIcons: (v) => v.length <= 240 && /^[A-Za-z0-9,]{0,240}$/.test(v),
 };
-const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours', showroomAddress: 'Shop address (max 250 characters)', companyName: 'Shop name (max 60 characters)', tagline: 'Shop tagline (max 80 characters)', headerBadge: 'Header badge (max 20 characters)' };
+const LABELS = { phoneNumber: 'Hotline', facebookUrl: 'Facebook link (must start with https://)', telegramSupportUser: 'Telegram sales username', salesTelegramAccount: 'Telegram sales username', workingHours: 'Working hours', showroomAddress: 'Shop address (max 250 characters)', companyName: 'Shop name (max 60 characters)', tagline: 'Shop tagline (max 80 characters)', headerBadge: 'Header badge (max 20 characters)', heroBadge: 'Banner badge', heroTitle: 'Banner title', heroSubtitle: 'Banner subtitle', heroColor1: 'Banner color 1', heroColor2: 'Banner color 2', heroIcons: 'Banner icons' };
 
 const DELIVERY_IDS = ['pickup', 'vet', 'jnt'];
 const PAYMENT_IDS = ['aba', 'bakong', 'kb'];

@@ -153,6 +153,7 @@ export const App: React.FC = () => {
               <HomePage
                 categories={categories}
                 products={products}
+                settings={settings}
                 onSelectProduct={handleSelectProduct}
                 onSelectCategory={handleSelectCategory}
                 onNavigate={handleNavigate}

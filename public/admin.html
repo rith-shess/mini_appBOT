@@ -761,11 +761,15 @@
         : '<span class="meta">None (using built-in icon)</span>';
       form = '<div class="card pad"><b>' + (f.isNew ? 'New category' : 'Edit category') + '</b><div class="row"><div><label for="c-en">Name (English) *</label><input type="text" id="c-en" value="' + esc(f.name.en) + '"></div>' +
         '<div><label for="c-km">Name (Khmer, optional)</label><input type="text" id="c-km" value="' + esc(f.name.km) + '"></div></div>' +
-        '<label for="c-icon-search">Pick an icon (' + ICONS.length + ' icons)</label><input type="text" id="c-icon-search" value="' + esc(f.iconSearch || '') + '" placeholder="Search e.g. Dumbbell, Shirt, Coffee, Scan...">' +
+        '<label>Icon in the shop</label>' +
         '<input type="hidden" id="c-icon" value="' + esc(f.iconName || 'Monitor') + '">' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+        '<button type="button" data-act="togglecaticon" style="display:inline-flex;align-items:center;gap:8px">' + iconSvg(f.iconName || 'Monitor', 18) + '<span>' + (f.iconOpen ? 'Hide icons ▲' : 'Choose icon ▼') + '</span></button>' +
+        '<span class="meta">' + esc(f.iconName || 'Monitor') + '</span></div>' +
+        (f.iconOpen ? ('<input type="text" id="c-icon-search" value="' + esc(f.iconSearch || '') + '" placeholder="Search e.g. Dumbbell, Shirt, Coffee, Scan..." style="margin-top:8px">' +
         '<div class="icon-grid">' + filteredIcons.map(function (i) {
           return '<button type="button" class="icon-opt' + (i === f.iconName ? ' on' : '') + '" data-act="pickcaticon" data-id="' + esc(i) + '" title="' + esc(i) + '">' + iconSvg(i, 20) + '</button>';
-        }).join('') + '</div>' +
+        }).join('') + '</div>') : '') +
         '<label>Or upload your own custom icon (optional)</label>' +
         '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' + customPreview +
         '<button type="button" data-act="caticon">Upload Icon Image</button>' +
@@ -784,6 +788,39 @@
     return form + '<div class="card"><div class="tw"><table style="min-width:480px"><tr><th>Name (EN / KM)</th><th>Icon</th><th>Products</th><th></th></tr>' + rowsHtml + '</table></div></div>';
   }
 
+  function heroCard(s) {
+    var icons = (s.heroIcons ? String(s.heroIcons).split(',') : ['Monitor','ScannerGun','Receipt','Layers','Printer','Tag','Laptop','Tablet']).slice(0, 8);
+    while (icons.length < 8) icons.push('Star');
+    var c1 = s.heroColor1 || '#facc15', c2 = s.heroColor2 || '#ca8a04';
+    var hq = (S.heroIconSearch || '').toLowerCase();
+    var hList = ICONS.filter(function (i) { return !hq || i.toLowerCase().indexOf(hq) !== -1; });
+    var picker = (typeof S.heroIconIdx === 'number') ? (
+      '<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)">' +
+      '<div class="row" style="margin-bottom:6px"><b>Pick icon #' + (S.heroIconIdx + 1) + '</b><button type="button" data-act="closeheroicon">✕</button></div>' +
+      '<input type="text" id="h-icon-search" value="' + esc(S.heroIconSearch || '') + '" placeholder="Search e.g. Dumbbell, Trophy, Coffee, Shirt...">' +
+      '<div class="icon-grid">' + hList.map(function (i) {
+        return '<button type="button" class="icon-opt' + (i === icons[S.heroIconIdx] ? ' on' : '') + '" data-act="setheroicon" data-id="' + esc(i) + '" title="' + esc(i) + '">' + iconSvg(i, 20) + '</button>';
+      }).join('') + '</div></div>'
+    ) : '';
+    return '<div class="card pad"><h2>Home Banner (Text, Color &amp; Icons)</h2><p class="meta">Customize the big banner card on the home page of your shop.</p>' +
+      '<div class="row"><div><label for="h-badge">Top badge</label><input type="text" id="h-badge" value="' + esc(s.heroBadge || '') + '" placeholder="Best Seller 2026"></div>' +
+      '<div><label for="h-title">Headline</label><input type="text" id="h-title" value="' + esc(s.heroTitle || '') + '" placeholder="Complete Touch POS Terminals"></div></div>' +
+      '<label for="h-sub">Subtitle</label><input type="text" id="h-sub" value="' + esc(s.heroSubtitle || '') + '" placeholder="High performance dual-screen systems...">' +
+      '<label>Banner colors</label><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+      '<input type="color" id="h-c1" value="' + esc(c1) + '" style="width:48px;height:36px;padding:2px;cursor:pointer">' +
+      '<input type="color" id="h-c2" value="' + esc(c2) + '" style="width:48px;height:36px;padding:2px;cursor:pointer">' +
+      '<button type="button" data-act="heropreset" data-id="#facc15,#ca8a04">Gold</button>' +
+      '<button type="button" data-act="heropreset" data-id="#2563eb,#0f172a">Blue</button>' +
+      '<button type="button" data-act="heropreset" data-id="#94a3b8,#334155">Silver</button>' +
+      '<button type="button" data-act="heropreset" data-id="#10b981,#065f46">Emerald</button>' +
+      '<button type="button" data-act="heropreset" data-id="#8b5cf6,#4c1d95">Purple</button>' +
+      '<button type="button" data-act="heropreset" data-id="#ef4444,#991b1b">Red</button></div>' +
+      '<label>8 Banner Icons (click any icon to change it)</label>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' + icons.map(function (ic, idx) {
+        return '<button type="button" class="icon-opt' + (S.heroIconIdx === idx ? ' on' : '') + '" style="width:44px;height:44px" data-act="pickheroicon" data-id="' + idx + '" title="Slot #' + (idx + 1) + ': ' + esc(ic) + '">' + iconSvg(ic, 20) + '</button>';
+      }).join('') + '</div>' + picker + '</div>';
+  }
+
   function settingsTab() {
     var s = S.settings;
     function f(id, label, val, ph, help) { return '<label for="' + id + '">' + label + '</label><input type="text" id="' + id + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">' + (help ? '<div class="meta" style="margin-top:4px">' + help + '</div>' : ''); }
@@ -797,6 +834,7 @@
       '<div class="row"><div>' + f('s-name', 'Shop name', s.companyName, 'INFO POS') + '</div>' +
       '<div>' + f('s-badge', 'Header badge (optional)', s.headerBadge, 'PRO (leave empty to hide)') + '</div></div>' +
       f('s-tagline', 'Tagline / subtitle', s.tagline, 'Hardware Solutions') + '</div>' +
+      heroCard(s) +
       '<div class="card pad"><h2>Contact info shown to customers</h2><p class="meta">Shown on the shop Contact page and in the messages the bot sends to customers.</p>' +
       f('s-phone', 'Hotline', s.phoneNumber, '+855 12 345 678') + f('s-fb', 'Facebook page link', s.facebookUrl, 'https://facebook.com/yourpage') +
       f('s-tg', 'Telegram of the sales team', s.salesTelegramAccount, '@YourSalesName', 'The Telegram username customers can message.') +
@@ -1135,6 +1173,12 @@
       headerBadge: $('s-badge') ? $('s-badge').value.trim() : S.settings.headerBadge,
       tagline: $('s-tagline') ? $('s-tagline').value.trim() : S.settings.tagline,
       logoUrl: S.settings.logoUrl || '',
+      heroBadge: $('h-badge') ? $('h-badge').value.trim() : (S.settings.heroBadge || ''),
+      heroTitle: $('h-title') ? $('h-title').value.trim() : (S.settings.heroTitle || ''),
+      heroSubtitle: $('h-sub') ? $('h-sub').value.trim() : (S.settings.heroSubtitle || ''),
+      heroColor1: $('h-c1') ? $('h-c1').value : (S.settings.heroColor1 || ''),
+      heroColor2: $('h-c2') ? $('h-c2').value : (S.settings.heroColor2 || ''),
+      heroIcons: S.settings.heroIcons || 'Monitor,ScannerGun,Receipt,Layers,Printer,Tag,Laptop,Tablet',
       phoneNumber: $('s-phone').value.trim(), facebookUrl: $('s-fb').value.trim(), telegramSupportUser: S.settings.telegramSupportUser,
       salesTelegramAccount: $('s-tg').value.trim(), workingHours: $('s-hours').value.trim(), showroomAddress: $('s-addr').value.trim()
     };
@@ -1296,9 +1340,14 @@
     else if (a === 'del') removeProduct(id); else if (a === 'save') saveProduct();
     else if (a === 'cancel') { S.tab = 'products'; S.editing = null; S.draft = null; S.photo = null; setMsg(null); render(); }
     else if (a === 'logout') logout(); else if (a === 'import') importDefaults();
-    else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, iconName: 'Monitor', iconUrl: '' }; setMsg(null); render(); }
-    else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName, iconUrl: c.iconUrl || '' }; setMsg(null); render(); }
-    else if (a === 'pickcaticon') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconName = id; render(); } }
+    else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, iconName: 'Monitor', iconUrl: '', iconOpen: false }; setMsg(null); render(); }
+    else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName, iconUrl: c.iconUrl || '', iconOpen: false }; setMsg(null); render(); }
+    else if (a === 'togglecaticon') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconOpen = !S.catForm.iconOpen; render(); } }
+    else if (a === 'pickcaticon') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconName = id; S.catForm.iconOpen = false; render(); } }
+    else if (a === 'heropreset') { captureSettings(); var ps = String(id).split(','); S.settings.heroColor1 = ps[0]; S.settings.heroColor2 = ps[1]; render(); }
+    else if (a === 'pickheroicon') { captureSettings(); var hi = parseInt(id, 10); S.heroIconIdx = S.heroIconIdx === hi ? null : hi; render(); }
+    else if (a === 'closeheroicon') { captureSettings(); S.heroIconIdx = null; render(); }
+    else if (a === 'setheroicon') { captureSettings(); var arr = (S.settings.heroIcons || 'Monitor,ScannerGun,Receipt,Layers,Printer,Tag,Laptop,Tablet').split(','); while (arr.length < 8) arr.push('Star'); if (typeof S.heroIconIdx === 'number') arr[S.heroIconIdx] = id; S.settings.heroIcons = arr.slice(0, 8).join(','); S.heroIconIdx = null; render(); }
     else if (a === 'caticon') { $('c-icon-file').click(); }
     else if (a === 'caticonclear') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconName = $('c-icon').value; S.catForm.iconUrl = ''; render(); } }
     else if (a === 'slogo') { $('s-logo-file').click(); }
@@ -1320,6 +1369,12 @@
       S.catForm.iconSearch = e.target.value;
       render();
       if ($('c-icon-search')) { $('c-icon-search').focus(); $('c-icon-search').setSelectionRange(e.target.value.length, e.target.value.length); }
+    }
+    if (e.target && e.target.id === 'h-icon-search') {
+      captureSettings();
+      S.heroIconSearch = e.target.value;
+      render();
+      if ($('h-icon-search')) { $('h-icon-search').focus(); $('h-icon-search').setSelectionRange(e.target.value.length, e.target.value.length); }
     }
   });
   document.addEventListener('change', function (e) {

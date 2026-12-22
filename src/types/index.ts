@@ -148,6 +148,12 @@ export interface CompanySettings {
   authorizedTelegramUsernames: string[];
   paymentMethods?: PaymentMethodsSettings;
   deliveryMethods?: DeliveryMethodsSettings;
+  heroBadge?: string;
+  heroTitle?: string;
+  heroSubtitle?: string;
+  heroColor1?: string;
+  heroColor2?: string;
+  heroIcons?: string;
 }
 
 export type Language = 'en' | 'km';
