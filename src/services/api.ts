@@ -130,7 +130,7 @@ async function loadSharedSettings(): Promise<Partial<CompanySettings> | null> {
     if (res.ok) {
       const json = await res.json();
       const picked: Record<string, unknown> = {};
-      for (const k of ['phoneNumber', 'facebookUrl', 'telegramSupportUser', 'salesTelegramAccount', 'workingHours', 'showroomAddress', 'companyName', 'tagline', 'logoUrl']) {
+      for (const k of ['phoneNumber', 'facebookUrl', 'telegramSupportUser', 'salesTelegramAccount', 'workingHours', 'showroomAddress', 'companyName', 'tagline', 'logoUrl', 'heroBadge', 'heroTitle', 'heroSubtitle', 'heroColor1', 'heroColor2', 'heroIcons']) {
         if (json?.settings && typeof json.settings[k] === 'string' && json.settings[k]) picked[k] = json.settings[k];
       }
       if (json?.settings && typeof json.settings.headerBadge === 'string') {

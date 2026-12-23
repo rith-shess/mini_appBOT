@@ -761,6 +761,8 @@
         : '<span class="meta">None (using built-in icon)</span>';
       form = '<div class="card pad"><b>' + (f.isNew ? 'New category' : 'Edit category') + '</b><div class="row"><div><label for="c-en">Name (English) *</label><input type="text" id="c-en" value="' + esc(f.name.en) + '"></div>' +
         '<div><label for="c-km">Name (Khmer, optional)</label><input type="text" id="c-km" value="' + esc(f.name.km) + '"></div></div>' +
+        '<div class="row"><div><label for="c-desc-en">Subtitle / Description (English)</label><input type="text" id="c-desc-en" value="' + esc((f.description && f.description.en) || '') + '" placeholder="Short description under category name"></div>' +
+        '<div><label for="c-desc-km">Subtitle / Description (Khmer, optional)</label><input type="text" id="c-desc-km" value="' + esc((f.description && f.description.km) || '') + '" placeholder="ការពិពណ៌នាខ្លី"></div></div>' +
         '<label>Icon in the shop</label>' +
         '<input type="hidden" id="c-icon" value="' + esc(f.iconName || 'Monitor') + '">' +
         '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
@@ -818,7 +820,8 @@
       '<label>8 Banner Icons (click any icon to change it)</label>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' + icons.map(function (ic, idx) {
         return '<button type="button" class="icon-opt' + (S.heroIconIdx === idx ? ' on' : '') + '" style="width:44px;height:44px" data-act="pickheroicon" data-id="' + idx + '" title="Slot #' + (idx + 1) + ': ' + esc(ic) + '">' + iconSvg(ic, 20) + '</button>';
-      }).join('') + '</div>' + picker + '</div>';
+      }).join('') + '</div>' + picker +
+      '<div style="margin-top:14px"><button type="button" class="primary" data-act="savesettings">Save Banner</button></div></div>';
   }
 
   function settingsTab() {
@@ -1118,13 +1121,16 @@
   async function writeCats(list, only) { await api('/api/categories', { categories: S.catsRemote ? only : list }); }
   async function saveCat() {
     var f = S.catForm, en = $('c-en').value.trim(), km = $('c-km').value.trim();
+    var den = $('c-desc-en') ? $('c-desc-en').value.trim() : '';
+    var dkm = $('c-desc-km') ? $('c-desc-km').value.trim() : '';
     if (!en) { setMsg('err', 'Please enter the category name.'); return render(); }
+    var desc = { en: den || en, km: dkm || den || km || en };
     var cat;
     if (f.isNew) {
       var id = slug(en) || ('cat-' + Date.now().toString(36)), base = id, n = 2;
       while (S.cats.some(function (c) { return c.id === id; })) id = base.slice(0, 36) + '-' + n++;
-      cat = { id: id, name: { en: en, km: km || en }, description: { en: en, km: km || en }, iconName: $('c-icon').value, iconUrl: f.iconUrl || undefined, order: S.cats.length };
-    } else cat = Object.assign({}, f.orig, { name: { en: en, km: km || en }, iconName: $('c-icon').value, iconUrl: f.iconUrl || undefined });
+      cat = { id: id, name: { en: en, km: km || en }, description: desc, iconName: $('c-icon').value, iconUrl: f.iconUrl || undefined, order: S.cats.length };
+    } else cat = Object.assign({}, f.orig, { name: { en: en, km: km || en }, description: desc, iconName: $('c-icon').value, iconUrl: f.iconUrl || undefined });
     var list = S.cats.filter(function (c) { return c.id !== cat.id; }).concat([cat]);
     try { await writeCats(list, [cat]); await loadAll(); S.catForm = null; setMsg('ok', '✅ Category saved.'); } catch (e) { if (!expired(e)) setMsg('err', 'Could not save: ' + e.message); }
     render();
@@ -1340,8 +1346,8 @@
     else if (a === 'del') removeProduct(id); else if (a === 'save') saveProduct();
     else if (a === 'cancel') { S.tab = 'products'; S.editing = null; S.draft = null; S.photo = null; setMsg(null); render(); }
     else if (a === 'logout') logout(); else if (a === 'import') importDefaults();
-    else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, iconName: 'Monitor', iconUrl: '', iconOpen: false }; setMsg(null); render(); }
-    else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, iconName: c.iconName, iconUrl: c.iconUrl || '', iconOpen: false }; setMsg(null); render(); }
+    else if (a === 'newcat') { S.catForm = { isNew: true, name: { en: '', km: '' }, description: { en: '', km: '' }, iconName: 'Monitor', iconUrl: '', iconOpen: false }; setMsg(null); render(); }
+    else if (a === 'editcat') { var c = S.cats.filter(function (x) { return x.id === id; })[0]; S.catForm = { isNew: false, orig: c, name: c.name, description: c.description || { en: '', km: '' }, iconName: c.iconName, iconUrl: c.iconUrl || '', iconOpen: false }; setMsg(null); render(); }
     else if (a === 'togglecaticon') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconOpen = !S.catForm.iconOpen; render(); } }
     else if (a === 'pickcaticon') { if (S.catForm) { S.catForm.name = { en: $('c-en').value, km: $('c-km').value }; S.catForm.iconName = id; S.catForm.iconOpen = false; render(); } }
     else if (a === 'heropreset') { captureSettings(); var ps = String(id).split(','); S.settings.heroColor1 = ps[0]; S.settings.heroColor2 = ps[1]; render(); }
