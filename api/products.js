@@ -49,6 +49,18 @@ function prepareProduct(p) {
       if (!sp || !ok(sp.key) || !ok(sp.value)) return { error: `Product ${p.id}: each specification needs a name and a value` };
     }
   }
+  if (product.colors !== undefined) {
+    product.colors = Array.isArray(product.colors)
+      ? product.colors.map((c) => String(c || '').trim().slice(0, 40)).filter(Boolean).slice(0, 20)
+      : undefined;
+    if (product.colors && product.colors.length === 0) delete product.colors;
+  }
+  if (product.sizes !== undefined) {
+    product.sizes = Array.isArray(product.sizes)
+      ? product.sizes.map((s) => String(s || '').trim().slice(0, 40)).filter(Boolean).slice(0, 20)
+      : undefined;
+    if (product.sizes && product.sizes.length === 0) delete product.sizes;
+  }
   if (JSON.stringify(product).length > MAX_PRODUCT_BYTES) return { error: `Product ${p.id}: too much data` };
   return { product, image };
 }

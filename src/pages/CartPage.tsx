@@ -71,13 +71,14 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
 
       {/* Cart Items List */}
       <div className="space-y-3">
-        {items.map(({ product, quantity }) => {
+        {items.map(({ product, quantity, selectedColor, selectedSize }) => {
           const name = product.name[language] || product.name.en;
           const lineTotal = product.price * quantity;
+          const variant = { color: selectedColor, size: selectedSize };
 
           return (
             <div
-              key={product.id}
+              key={`${product.id}-${selectedColor || ''}-${selectedSize || ''}`}
               className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-subtle flex gap-3.5 items-center"
             >
               {/* Product Thumbnail */}
@@ -99,10 +100,24 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                     <h3 className="text-xs font-bold text-navy-900 line-clamp-1 leading-tight">
                       {name}
                     </h3>
+                    {(selectedColor || selectedSize) && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {selectedColor && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                            {selectedColor}
+                          </span>
+                        )}
+                        {selectedSize && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                            Size: {selectedSize}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <button
                     onClick={() => {
-                      removeFromCart(product.id);
+                      removeFromCart(product.id, variant);
                       triggerHaptic('light');
                     }}
                     className="p-1.5 text-slate-400 hover:text-red-500 transition-colors focus:outline-none"
@@ -127,7 +142,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                     <button
                       onClick={() => {
                         triggerHaptic('light');
-                        updateQuantity(product.id, quantity - 1);
+                        updateQuantity(product.id, quantity - 1, variant);
                       }}
                       className="w-6 h-6 rounded bg-white text-navy-900 flex items-center justify-center font-bold text-xs shadow-xs focus:outline-none"
                     >
@@ -139,7 +154,7 @@ export const CartPage: React.FC<CartPageProps> = ({ onNavigate }) => {
                     <button
                       onClick={() => {
                         triggerHaptic('light');
-                        updateQuantity(product.id, quantity + 1);
+                        updateQuantity(product.id, quantity + 1, variant);
                       }}
                       className="w-6 h-6 rounded bg-white text-navy-900 flex items-center justify-center font-bold text-xs shadow-xs focus:outline-none"
                     >

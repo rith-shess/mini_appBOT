@@ -1,11 +1,16 @@
 import { useState, useEffect, useCallback, createContext, useContext, ReactNode, useMemo } from 'react';
 import { CartItem, Product } from '../types';
 
+interface CartVariant {
+  color?: string;
+  size?: string;
+}
+
 interface CartContextType {
   items: CartItem[];
-  addToCart: (product: Product, quantity?: number) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  removeFromCart: (productId: string) => void;
+  addToCart: (product: Product, quantity?: number, variant?: CartVariant) => void;
+  updateQuantity: (productId: string, quantity: number, variant?: CartVariant) => void;
+  removeFromCart: (productId: string, variant?: CartVariant) => void;
   clearCart: () => void;
   totalItems: number;
   subtotal: number;
@@ -35,9 +40,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items]);
 
-  const addToCart = useCallback((product: Product, quantity = 1) => {
+  const sameLine = (item: CartItem, productId: string, variant?: CartVariant) => {
+    if (item.product.id !== productId) return false;
+    if (!variant) return true;
+    return (item.selectedColor || '') === (variant.color || '') && (item.selectedSize || '') === (variant.size || '');
+  };
+
+  const addToCart = useCallback((product: Product, quantity = 1, variant?: CartVariant) => {
+    const color = variant?.color || product.colors?.[0];
+    const size = variant?.size || product.sizes?.[0];
     setItems((prev) => {
-      const existingIndex = prev.findIndex((item) => item.product.id === product.id);
+      const existingIndex = prev.findIndex(
+        (item) =>
+          item.product.id === product.id &&
+          (item.selectedColor || '') === (color || '') &&
+          (item.selectedSize || '') === (size || '')
+      );
       if (existingIndex > -1) {
         const next = [...prev];
         const newQty = next[existingIndex].quantity + quantity;
@@ -47,25 +65,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
         };
         return next;
       }
-      return [...prev, { product, quantity }];
+      return [
+        ...prev,
+        {
+          product,
+          quantity,
+          ...(color ? { selectedColor: color } : {}),
+          ...(size ? { selectedSize: size } : {}),
+        },
+      ];
     });
   }, []);
 
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
+  const updateQuantity = useCallback((productId: string, quantity: number, variant?: CartVariant) => {
     setItems((prev) => {
       if (quantity <= 0) {
-        return prev.filter((item) => item.product.id !== productId);
+        return prev.filter((item) => !sameLine(item, productId, variant));
       }
       return prev.map((item) =>
-        item.product.id === productId
+        sameLine(item, productId, variant)
           ? { ...item, quantity: Math.min(99, Math.max(1, quantity)) }
           : item
       );
     });
   }, []);
 
-  const removeFromCart = useCallback((productId: string) => {
-    setItems((prev) => prev.filter((item) => item.product.id !== productId));
+  const removeFromCart = useCallback((productId: string, variant?: CartVariant) => {
+    setItems((prev) => prev.filter((item) => !sameLine(item, productId, variant)));
   }, []);
 
   const clearCart = useCallback(() => {

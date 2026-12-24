@@ -27,7 +27,7 @@ export const OrderHistoryPage: React.FC<OrderHistoryPageProps> = ({
     triggerHaptic('medium');
     for (const item of order.items || []) {
       const latest = products.find((p) => p.id === item.product.id) || item.product;
-      addToCart(latest, item.quantity || 1);
+      addToCart(latest, item.quantity || 1, { color: item.selectedColor, size: item.selectedSize });
     }
     onGoToCart();
   };
@@ -124,6 +124,11 @@ export const OrderHistoryPage: React.FC<OrderHistoryPageProps> = ({
                         <div className="text-xs font-bold text-navy-900 truncate">{name}</div>
                         <div className="text-[11px] text-slate-500">
                           {item.quantity} × {formatUSD(Number(item.product?.price || 0))}
+                          {(item.selectedColor || item.selectedSize) && (
+                            <span className="ml-1.5 text-slate-400">
+                              ({[item.selectedColor, item.selectedSize ? `Size: ${item.selectedSize}` : ''].filter(Boolean).join(', ')})
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>

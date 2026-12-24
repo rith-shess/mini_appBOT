@@ -15,6 +15,8 @@ export function sanitizeOrderRecord(order) {
         productId: String(item?.product?.id || item?.productId || ''),
         sku: String(item?.product?.sku || item?.sku || ''),
         name: String(item?.product?.name?.en || item?.product?.name || item?.name || 'Hardware Item').slice(0, 120),
+        ...(item?.selectedColor ? { selectedColor: String(item.selectedColor).slice(0, 40) } : {}),
+        ...(item?.selectedSize ? { selectedSize: String(item.selectedSize).slice(0, 40) } : {}),
       }))
     : [];
 

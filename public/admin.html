@@ -1030,6 +1030,8 @@
       '<label for="f-descEn">Description (optional)</label><textarea id="f-descEn">' + v(p.description && p.description.en) + '</textarea>' +
       '<label for="f-descKm">Description in Khmer (optional)</label><textarea id="f-descKm">' + v(p.description && p.description.km) + '</textarea>' + specsHtml(p) +
       '<label for="f-warranty">Warranty</label><input type="text" id="f-warranty" value="' + v(p.warrantyPeriod, '1 Year') + '">' +
+      '<div class="row"><div><label for="f-colors">Colors (optional, comma-separated)</label><input type="text" id="f-colors" placeholder="e.g. Black, Red, Blue" value="' + v(Array.isArray(p.colors) ? p.colors.join(', ') : '') + '"></div>' +
+      '<div><label for="f-sizes">Sizes (optional, comma-separated)</label><input type="text" id="f-sizes" placeholder="e.g. S, M, L, XL" value="' + v(Array.isArray(p.sizes) ? p.sizes.join(', ') : '') + '"></div></div>' +
       '<label for="f-video">▶ YouTube video link (optional)</label><input type="url" id="f-video" placeholder="https://youtu.be/..." value="' + v(p.videoUrl) + '">' +
       '<div class="meta" style="margin-top:4px">In YouTube tap Share → Copy link, then paste it here.</div><div id="ytPrev">' + ytPreview(p.videoUrl) + '</div>' +
       '<div class="checks"><label><input type="checkbox" id="f-avail"' + (p.isAvailable === false ? '' : ' checked') + '> Available</label><label><input type="checkbox" id="f-featured"' + (p.isFeatured ? ' checked' : '') + '> Featured</label>' +
@@ -1080,6 +1082,8 @@
       description: { en: $('f-descEn').value.trim() || 'Professional grade POS hardware item.', km: $('f-descKm').value.trim() || DEFAULT_DESC_KM },
       imageUrl: S.photo || old.imageUrl || PLACEHOLDER, videoUrl: video || undefined, isAvailable: $('f-avail').checked, stockCount: parseInt($('f-stock').value, 10) || 0,
       isFeatured: $('f-featured').checked, isLatest: $('f-latest').checked, warrantyPeriod: warranty,
+      colors: ($('f-colors') && $('f-colors').value.trim()) ? $('f-colors').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : undefined,
+      sizes: ($('f-sizes') && $('f-sizes').value.trim()) ? $('f-sizes').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : undefined,
       specifications: readSpecs()
     });
   }

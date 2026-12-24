@@ -49,11 +49,15 @@ export interface Product {
   isLatest?: boolean;
   rating?: number;
   warrantyPeriod?: string;
+  colors?: string[];
+  sizes?: string[];
 }
 
 export interface CartItem {
   product: Product;
   quantity: number;
+  selectedColor?: string;
+  selectedSize?: string;
 }
 
 export interface CustomerInfo {

@@ -41,8 +41,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const { webApp, isTelegram, triggerHaptic } = useTelegram();
 
   const [quantity, setQuantity] = useState(1);
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(product.colors?.[0]);
+  const [selectedSize, setSelectedSize] = useState<string | undefined>(product.sizes?.[0]);
   const [justAdded, setJustAdded] = useState(false);
   const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setSelectedColor(product.colors?.[0]);
+    setSelectedSize(product.sizes?.[0]);
+    setQuantity(1);
+    setImageError(false);
+  }, [product.id]);
 
   const productName = product.name[language] || product.name.en;
   const productDesc = product.description[language] || product.description.en;
@@ -64,7 +73,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       webApp.MainButton.enable();
 
       const handleMainButtonClick = () => {
-        addToCart(product, quantity);
+        addToCart(product, quantity, { color: selectedColor, size: selectedSize });
         triggerHaptic('success');
         setJustAdded(true);
         setTimeout(() => setJustAdded(false), 1400);
@@ -79,17 +88,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     } catch (e) {
       console.warn('Telegram MainButton error:', e);
     }
-  }, [webApp, product, quantity, t, addToCart, triggerHaptic]);
+  }, [webApp, product, quantity, selectedColor, selectedSize, t, addToCart, triggerHaptic]);
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
+    addToCart(product, quantity, { color: selectedColor, size: selectedSize });
     triggerHaptic('medium');
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1500);
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity);
+    addToCart(product, quantity, { color: selectedColor, size: selectedSize });
     triggerHaptic('success');
     onNavigate('checkout');
   };
@@ -306,6 +315,68 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   </span>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Color Selector */}
+        {product.colors && product.colors.length > 0 && (
+          <div>
+            <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+              Color: <span className="text-navy-900">{selectedColor}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {product.colors.map((color) => {
+                const active = selectedColor === color;
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setSelectedColor(color);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                      active
+                        ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    {color}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Size Selector */}
+        {product.sizes && product.sizes.length > 0 && (
+          <div>
+            <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+              Size: <span className="text-navy-900">{selectedSize}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {product.sizes.map((size) => {
+                const active = selectedSize === size;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setSelectedSize(size);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                      active
+                        ? 'bg-navy-900 text-white border-navy-900 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

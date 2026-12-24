@@ -49,7 +49,11 @@ export default async function handler(req, res) {
 
     const items = Array.isArray(order.items) ? order.items : [];
     const itemsList = items
-      .map((item) => `• ${item.quantity}x ${escapeHtml(item.product?.name?.en || item.product?.name || 'Hardware Item')} ($${((item.product?.price || 0) * item.quantity).toFixed(2)})`)
+      .map((item) => {
+        const opts = [item.selectedColor ? `Color: ${item.selectedColor}` : '', item.selectedSize ? `Size: ${item.selectedSize}` : ''].filter(Boolean).join(', ');
+        const optText = opts ? ` [${escapeHtml(opts)}]` : '';
+        return `• ${item.quantity}x ${escapeHtml(item.product?.name?.en || item.product?.name || 'Hardware Item')}${optText} ($${((item.product?.price || 0) * item.quantity).toFixed(2)})`;
+      })
       .join('\n');
 
     const customerTelegram = order.customer?.telegramUsername ? ` (${order.customer.telegramUsername})` : '';
