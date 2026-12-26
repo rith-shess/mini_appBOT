@@ -124,6 +124,7 @@
     tabItems: null,
     tabItemsFilter: '',
     dbShop: 'shop1',
+    dbLoading: false,
     dbData: null,
     dbKey: 'hash:orders:v1',
     dbFilter: ''
@@ -182,9 +183,15 @@
 
   async function loadDb(slug) {
     S.dbShop = slug || S.dbShop;
-    var r = await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/db');
-    S.dbData = r.db || { kv: {}, hashes: {} };
+    S.dbLoading = true;
     render();
+    try {
+      var r = await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/db');
+      S.dbData = r.db || { kv: {}, hashes: {} };
+    } finally {
+      S.dbLoading = false;
+      render();
+    }
   }
 
   async function loadTabItems(slug) {
@@ -655,6 +662,9 @@
       return '<option value="' + esc(s.slug) + '"' + (s.slug === S.dbShop ? ' selected' : '') + '>' + esc(s.shopName) + ' (' + esc(s.domain) + ')</option>';
     }).join('');
 
+    if (S.dbLoading) {
+      return '<div class="card pad"><div class="meta" style="padding:20px 0;text-align:center">Loading database...</div></div>';
+    }
     if (!S.dbData) {
       return '<div class="card pad"><div class="row"><select id="dbShopSel" style="max-width:360px">' + opts + '</select>' +
         '<button type="button" class="primary" data-act="loaddb">Load Database</button></div></div>';

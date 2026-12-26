@@ -548,7 +548,18 @@ const server = http.createServer(async (req, res) => {
       if (sub === 'db' && req.method === 'GET') {
         const storePath = path.join(shop.dir, 'data', 'store.json');
         const db = readJson(storePath, { kv: {}, hashes: {} });
-        return sendJson(res, 200, { ok: true, db });
+        const hashes = { ...(db.hashes || {}) };
+        if (hashes['product-images:v1']) {
+          const imgs = {};
+          for (const [k, v] of Object.entries(hashes['product-images:v1'])) {
+            const s = String(v || '');
+            imgs[k] = s.length > 200
+              ? `[Image · ${Math.round(s.length / 1024)} KB] ${s.slice(0, 80)}...`
+              : s;
+          }
+          hashes['product-images:v1'] = imgs;
+        }
+        return sendJson(res, 200, { ok: true, db: { kv: db.kv || {}, hashes } });
       }
 
       if (sub === 'items' && req.method === 'GET') {
