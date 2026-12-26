@@ -121,6 +121,8 @@
     editShop: null,
     confirmModal: null,
     itemsModal: null,
+    tabItems: null,
+    tabItemsFilter: '',
     dbShop: 'shop1',
     dbData: null,
     dbKey: 'hash:orders:v1',
@@ -183,6 +185,105 @@
     var r = await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/db');
     S.dbData = r.db || { kv: {}, hashes: {} };
     render();
+  }
+
+  async function loadTabItems(slug) {
+    S.dbShop = slug || S.dbShop;
+    S.tabItems = { loading: true, products: [], orders: [], error: '' };
+    render();
+    try {
+      var r = await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/items');
+      S.tabItems = { loading: false, products: r.products || [], orders: r.orders || [], error: '' };
+    } catch (e) {
+      S.tabItems = { loading: false, products: [], orders: [], error: e.message };
+    }
+    render();
+  }
+
+  function renderItemsList(mode, products, orders, filter) {
+    var q = (filter || '').toLowerCase().trim();
+    if (mode === 'products') {
+      var prods = products.filter(function (p) {
+        if (!q) return true;
+        var n = ((p.name && (p.name.en || p.name.km)) || p.name || '').toLowerCase();
+        return n.includes(q) || String(p.sku || '').toLowerCase().includes(q) || String(p.categoryName || '').toLowerCase().includes(q);
+      });
+      return prods.length === 0
+        ? '<div class="meta" style="padding:20px 0;text-align:center">No products found.</div>'
+        : prods.map(function (p) {
+            var title = (p.name && (p.name.en || p.name.km)) || p.name || p.id;
+            var sub = (p.name && p.name.km && p.name.en && p.name.km !== p.name.en) ? p.name.km : '';
+            var meta = [];
+            if (p.categoryName) meta.push(p.categoryName);
+            if (p.sku) meta.push('SKU: ' + p.sku);
+            if (p.colors && p.colors.length) meta.push('Colors: ' + p.colors.join(', '));
+            if (p.sizes && p.sizes.length) meta.push('Sizes: ' + p.sizes.join(', '));
+            return '<div class="field-item" style="display:flex;gap:12px;align-items:center">' +
+              (p.thumbUrl ? '<img src="' + esc(p.thumbUrl) + '" onerror="this.style.display=\'none\'" style="width:48px;height:48px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none">' : '') +
+              '<div style="flex:1;min-width:0"><div style="font-weight:700">' + esc(title) + '</div>' +
+              (sub ? '<div class="meta">' + esc(sub) + '</div>' : '') +
+              (meta.length ? '<div class="meta">' + esc(meta.join(' · ')) + '</div>' : '') +
+              '</div><div style="font-weight:800;white-space:nowrap">$' + Number(p.price || 0).toFixed(2) + '</div></div>';
+          }).join('');
+    }
+    var ords = orders.filter(function (o) {
+      if (!q) return true;
+      var c = o.customer || {};
+      return String(o.orderNumber || '').toLowerCase().includes(q) ||
+        String(c.fullName || '').toLowerCase().includes(q) ||
+        String(c.phoneNumber || '').toLowerCase().includes(q) ||
+        String(c.telegramUsername || '').toLowerCase().includes(q) ||
+        String(o.paymentVerificationStatus || '').toLowerCase().includes(q);
+    });
+    return ords.length === 0
+      ? '<div class="meta" style="padding:20px 0;text-align:center">No orders found.</div>'
+      : ords.map(function (o) {
+          var st = o.paymentVerificationStatus || 'pending_verification';
+          var pillCls = st === 'verified' ? 'ok' : (st === 'rejected' ? 'off' : 'warn');
+          var pillTxt = st === 'verified' ? 'Verified' : (st === 'rejected' ? 'Rejected' : 'Pending');
+          var c = o.customer || {};
+          var dt = o.createdAt ? new Date(o.createdAt).toLocaleString() : '';
+          var itemsHtml = (o.items || []).map(function (it) {
+            var extra = [];
+            if (it.selectedColor) extra.push(it.selectedColor);
+            if (it.selectedSize) extra.push(it.selectedSize);
+            return esc(it.quantity + '× ' + it.name + (extra.length ? ' (' + extra.join(', ') + ')' : '') + ' — $' + (Number(it.price || 0) * Number(it.quantity || 1)).toFixed(2));
+          }).join('<br>');
+          return '<div class="field-item">' +
+            '<div class="row" style="margin-bottom:6px"><div><b>#' + esc(o.orderNumber) + '</b> <span class="pill ' + pillCls + '">' + pillTxt + '</span></div>' +
+            '<div style="font-weight:800">$' + Number(o.totalAmount || 0).toFixed(2) + '</div></div>' +
+            '<div class="meta" style="margin-bottom:6px">' +
+            esc(c.fullName || 'Customer') +
+            (c.phoneNumber ? ' · ' + esc(c.phoneNumber) : '') +
+            (c.telegramUsername ? ' · @' + esc(String(c.telegramUsername).replace(/^@/, '')) : '') +
+            (o.deliveryMethod ? ' · ' + esc(o.deliveryMethod) : '') +
+            (dt ? ' · ' + esc(dt) : '') +
+            '</div>' +
+            (c.detailedAddress ? '<div class="meta" style="margin-bottom:6px">📍 ' + esc(c.detailedAddress) + '</div>' : '') +
+            '<div style="font-size:13px;line-height:1.45">' + itemsHtml + '</div></div>';
+        }).join('');
+  }
+
+  function renderItemsTab(mode) {
+    var opts = S.shops.map(function (s) {
+      return '<option value="' + esc(s.slug) + '"' + (s.slug === S.dbShop ? ' selected' : '') + '>' + esc(s.shopName) + ' (' + esc(s.domain) + ')</option>';
+    }).join('');
+    var ti = S.tabItems || { loading: false, products: [], orders: [], error: '' };
+    var count = mode === 'products' ? ti.products.length : ti.orders.length;
+    var body = ti.loading
+      ? '<div class="meta" style="padding:24px 0;text-align:center">Loading...</div>'
+      : ti.error
+        ? '<div class="msg err">' + esc(ti.error) + '</div>'
+        : renderItemsList(mode, ti.products, ti.orders, S.tabItemsFilter);
+
+    return '<div class="card pad"><div class="row">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Shop:</b><select id="itemsShopSel" style="width:280px">' + opts + '</select>' +
+      '<button type="button" data-act="reloadtabitems">↻ Reload</button>' +
+      '<span class="pill warn">' + count + ' ' + mode + '</span></div>' +
+      '<div class="acts"><input id="itemsPageSearch" placeholder="Search ' + mode + '..." value="' + esc(S.tabItemsFilter || '') + '" style="width:220px;padding:8px 10px">' +
+      (mode === 'orders' ? '<button type="button" class="danger" data-act="clearorders" data-slug="' + esc(S.dbShop) + '">🧹 Clear Orders</button>' : '') +
+      '</div></div></div>' +
+      '<div class="card pad">' + body + '</div>';
   }
 
   async function loadShopItems(slug, tab) {
@@ -338,6 +439,8 @@
       '<div class="nav">' +
       '<button class="' + (S.tab === 'shops' ? 'on' : '') + '" data-tab="shops">🏪 Client Shops</button>' +
       '<button class="' + (S.tab === 'db' ? 'on' : '') + '" data-tab="db">🗄️ Database Browser</button>' +
+      '<button class="' + (S.tab === 'products' ? 'on' : '') + '" data-tab="products">📦 Products</button>' +
+      '<button class="' + (S.tab === 'orders' ? 'on' : '') + '" data-tab="orders">🧾 Orders</button>' +
       '</div>' +
       '<div class="foot">' +
       '<button class="out" data-act="dark">🌙 ' + (S.dark ? 'Light Mode' : 'Dark Mode') + '</button>' +
@@ -389,6 +492,8 @@
         }).join('') + '</div>';
     } else if (S.tab === 'db') {
       bodyHtml += renderDbTab();
+    } else if (S.tab === 'products' || S.tab === 'orders') {
+      bodyHtml += renderItemsTab(S.tab);
     }
 
     var modalHtml = '';
@@ -454,7 +559,7 @@
       '<button type="button" class="primary" data-act="opencreate">+ Shop</button></div>' +
       '<div class="drawer-bg' + (S.menuOpen ? ' open' : '') + '" data-act="closemenu"></div>' +
       '<div class="app">' + sideHtml +
-      '<div class="main"><div class="head"><h1>' + (S.tab === 'shops' ? 'Client Shops' : 'Database Browser') + '</h1>' +
+      '<div class="main"><div class="head"><h1>' + (S.tab === 'shops' ? 'Client Shops' : S.tab === 'db' ? 'Database Browser' : S.tab === 'products' ? 'All Products' : 'All Orders') + '</h1>' +
       '<div class="acts"><button type="button" data-act="refresh">↻ Refresh</button>' +
       '<button type="button" class="primary" data-act="opencreate">+ Create New Shop</button></div></div>' +
       '<div class="content">' + bodyHtml + '</div></div></div>' + modalHtml;
@@ -601,11 +706,7 @@
     return '<div class="card pad"><div class="row">' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Shop:</b><select id="dbShopSel" style="width:280px">' + opts + '</select>' +
       '<button type="button" data-act="loaddb">↻ Reload</button></div>' +
-      '<div class="acts">' +
-      '<button type="button" data-act="viewproducts" data-slug="' + esc(S.dbShop) + '">📦 Products</button>' +
-      '<button type="button" data-act="vieworders" data-slug="' + esc(S.dbShop) + '">🧾 Orders</button>' +
       '<button type="button" data-act="backup" data-slug="' + esc(S.dbShop) + '">⬇ Download store.json</button>' +
-      '</div>' +
       '</div></div>' +
       '<div class="db-wrap"><div class="card pad"><div class="db-keys">' + (leftHtml || '<div class="meta">No keys yet</div>') + '</div></div>' +
       '<div class="card pad">' + rightHtml + '</div></div>';
@@ -616,8 +717,10 @@
     if (tabBtn) {
       S.tab = tabBtn.dataset.tab;
       S.menuOpen = false;
+      S.tabItemsFilter = '';
       setMsg(null);
       if (S.tab === 'db') await loadDb(S.dbShop);
+      else if (S.tab === 'products' || S.tab === 'orders') await loadTabItems(S.dbShop);
       else render();
       return;
     }
@@ -656,8 +759,9 @@
         render();
       }
       else if (a === 'opendb') { S.tab = 'db'; S.dbShop = slug; await loadDb(slug); }
-      else if (a === 'viewproducts') { await loadShopItems(slug, 'products'); }
-      else if (a === 'vieworders') { await loadShopItems(slug, 'orders'); }
+      else if (a === 'viewproducts') { S.tab = 'products'; S.tabItemsFilter = ''; await loadTabItems(slug); }
+      else if (a === 'vieworders') { S.tab = 'orders'; S.tabItemsFilter = ''; await loadTabItems(slug); }
+      else if (a === 'reloadtabitems') { await loadTabItems(S.dbShop); }
       else if (a === 'closeitems') { S.itemsModal = null; render(); }
       else if (a === 'itemstab') { if (S.itemsModal) { S.itemsModal.tab = b.dataset.tabname || 'products'; S.itemsModal.filter = ''; render(); } }
       else if (a === 'refreshitems') { if (S.itemsModal) await loadShopItems(S.itemsModal.slug, S.itemsModal.tab); }
@@ -676,6 +780,7 @@
           setMsg('ok', '🧹 Cleared ' + cr.cleared + ' orders from "' + cm.slug + '".');
           await loadShops();
           if (S.tab === 'db') await loadDb(cm.slug);
+          else if (S.tab === 'orders') await loadTabItems(cm.slug);
           else render();
         } else if (cm.action === 'restart') {
           await api('/api/shops/' + encodeURIComponent(cm.slug) + '/action', { action: 'restart' });
@@ -768,6 +873,8 @@
   document.addEventListener('change', async function (e) {
     if (e.target && e.target.id === 'dbShopSel') {
       await loadDb(e.target.value);
+    } else if (e.target && e.target.id === 'itemsShopSel') {
+      await loadTabItems(e.target.value);
     }
   });
   document.addEventListener('input', function (e) {
@@ -775,6 +882,14 @@
       S.dbFilter = e.target.value;
       render();
       if ($('dbSearch')) $('dbSearch').focus();
+    } else if (e.target && e.target.id === 'itemsPageSearch') {
+      S.tabItemsFilter = e.target.value;
+      render();
+      if ($('itemsPageSearch')) {
+        var el = $('itemsPageSearch');
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
     } else if (e.target && e.target.id === 'itemsSearch' && S.itemsModal) {
       S.itemsModal.filter = e.target.value;
       render();
