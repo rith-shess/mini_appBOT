@@ -601,7 +601,11 @@
     return '<div class="card pad"><div class="row">' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Shop:</b><select id="dbShopSel" style="width:280px">' + opts + '</select>' +
       '<button type="button" data-act="loaddb">↻ Reload</button></div>' +
+      '<div class="acts">' +
+      '<button type="button" data-act="viewproducts" data-slug="' + esc(S.dbShop) + '">📦 Products</button>' +
+      '<button type="button" data-act="vieworders" data-slug="' + esc(S.dbShop) + '">🧾 Orders</button>' +
       '<button type="button" data-act="backup" data-slug="' + esc(S.dbShop) + '">⬇ Download store.json</button>' +
+      '</div>' +
       '</div></div>' +
       '<div class="db-wrap"><div class="card pad"><div class="db-keys">' + (leftHtml || '<div class="meta">No keys yet</div>') + '</div></div>' +
       '<div class="card pad">' + rightHtml + '</div></div>';
