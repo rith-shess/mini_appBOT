@@ -119,6 +119,7 @@
     createOpen: false,
     busy: false,
     editShop: null,
+    confirmModal: null,
     dbShop: 'shop1',
     dbData: null,
     dbKey: 'hash:orders:v1',
@@ -267,7 +268,7 @@
             '<button type="button" data-act="' + (isOn ? 'stop' : 'start') + '" data-slug="' + esc(s.slug) + '">' + (isOn ? '⏸ Stop' : '▶ Start') + '</button>' +
             '<button type="button" data-act="editenv" data-slug="' + esc(s.slug) + '">🔑 Token / PW</button>' +
             '<button type="button" data-act="ssl" data-slug="' + esc(s.slug) + '">🔒 HTTPS</button>' +
-            '<a class="btn" href="/api/shops/' + encodeURIComponent(s.slug) + '/backup">⬇ Backup</a>' +
+            '<button type="button" data-act="backup" data-slug="' + esc(s.slug) + '">⬇ Backup</button>' +
             (s.isPrimary ? '' : '<button type="button" data-act="sync" data-slug="' + esc(s.slug) + '">⬆ Sync Code</button>' +
             '<button type="button" class="danger" data-act="del" data-slug="' + esc(s.slug) + '">🗑 Delete</button>') +
             '</div></div>';
@@ -318,6 +319,17 @@
         '<div class="acts" style="justify-content:center">' +
         '<button type="button" data-act="copyqr" data-url="' + esc(qrUrl) + '">📋 Copy Link</button>' +
         '<button type="button" class="primary" data-act="dlqr">⬇ Download QR (.png)</button>' +
+        '</div></div></div>';
+    } else if (S.confirmModal) {
+      var cm = S.confirmModal;
+      modalHtml =
+        '<div class="modal-bg"><div class="modal" style="max-width:420px">' +
+        '<div class="row" style="margin-bottom:12px"><h2 style="margin:0;font-size:18px">' + esc(cm.title) + '</h2>' +
+        '<button type="button" data-act="closeconfirm">✕</button></div>' +
+        '<p style="margin:0 0 18px;color:var(--muted);line-height:1.5">' + esc(cm.message) + '</p>' +
+        '<div class="acts" style="justify-content:flex-end">' +
+        '<button type="button" data-act="closeconfirm">Cancel</button>' +
+        '<button type="button" class="' + (cm.danger ? 'danger' : 'primary') + '" data-act="runconfirm">' + esc(cm.confirmText || 'Confirm') + '</button>' +
         '</div></div></div>';
     }
 
@@ -473,7 +485,7 @@
     return '<div class="card pad"><div class="row">' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Shop:</b><select id="dbShopSel" style="width:280px">' + opts + '</select>' +
       '<button type="button" data-act="loaddb">↻ Reload</button></div>' +
-      '<a class="btn" href="/api/shops/' + encodeURIComponent(S.dbShop) + '/backup">⬇ Download store.json</a>' +
+      '<button type="button" data-act="backup" data-slug="' + esc(S.dbShop) + '">⬇ Download store.json</button>' +
       '</div></div>' +
       '<div class="db-wrap"><div class="card pad"><div class="db-keys">' + (leftHtml || '<div class="meta">No keys yet</div>') + '</div></div>' +
       '<div class="card pad">' + rightHtml + '</div></div>';
@@ -526,15 +538,66 @@
       else if (a === 'opendb') { S.tab = 'db'; S.dbShop = slug; await loadDb(slug); }
       else if (a === 'loaddb') { await loadDb($('dbShopSel').value); }
       else if (a === 'pickkey') { S.dbKey = b.dataset.key; render(); }
-      else if (a === 'clearorders') {
-        if (!confirm('Clear ALL test orders for "' + slug + '"? (Products & settings stay safe)')) return;
-        var cr = await api('/api/shops/' + encodeURIComponent(slug) + '/clear-orders', {});
-        setMsg('ok', '🧹 Cleared ' + cr.cleared + ' orders from "' + slug + '".');
-        await loadShops();
-        if (S.tab === 'db') await loadDb(slug);
-        else render();
+      else if (a === 'closeconfirm') { S.confirmModal = null; render(); }
+      else if (a === 'runconfirm') {
+        var cm = S.confirmModal;
+        S.confirmModal = null;
+        if (!cm) { render(); return; }
+        if (cm.action === 'backup') {
+          window.location.href = '/api/shops/' + encodeURIComponent(cm.slug) + '/backup';
+          render();
+        } else if (cm.action === 'clearorders') {
+          var cr = await api('/api/shops/' + encodeURIComponent(cm.slug) + '/clear-orders', {});
+          setMsg('ok', '🧹 Cleared ' + cr.cleared + ' orders from "' + cm.slug + '".');
+          await loadShops();
+          if (S.tab === 'db') await loadDb(cm.slug);
+          else render();
+        } else if (cm.action === 'restart') {
+          await api('/api/shops/' + encodeURIComponent(cm.slug) + '/action', { action: 'restart' });
+          setMsg('ok', '✅ Action "restart" completed for ' + cm.slug);
+          await loadShops();
+          render();
+        } else if (cm.action === 'del') {
+          await api('/api/shops/' + encodeURIComponent(cm.slug) + '/action', { action: 'delete' });
+          setMsg('ok', '🗑 Deleted shop "' + cm.slug + '".');
+          await loadShops();
+          render();
+        }
       }
-      else if (a === 'start' || a === 'stop' || a === 'restart' || a === 'sync' || a === 'ssl') {
+      else if (a === 'clearorders') {
+        S.confirmModal = {
+          action: 'clearorders',
+          slug: slug,
+          title: 'Clear Orders?',
+          message: 'Clear ALL test orders for "' + slug + '"? (Products & settings stay safe)',
+          confirmText: '🧹 Clear Orders',
+          danger: true
+        };
+        render();
+      }
+      else if (a === 'restart') {
+        S.confirmModal = {
+          action: 'restart',
+          slug: slug,
+          title: 'Restart Shop?',
+          message: 'Restart "' + slug + '"? The shop will briefly reload.',
+          confirmText: '↻ Restart',
+          danger: false
+        };
+        render();
+      }
+      else if (a === 'backup') {
+        S.confirmModal = {
+          action: 'backup',
+          slug: slug,
+          title: 'Download Backup?',
+          message: 'Download store.json backup for "' + slug + '"?',
+          confirmText: '⬇ Download Backup',
+          danger: false
+        };
+        render();
+      }
+      else if (a === 'start' || a === 'stop' || a === 'sync' || a === 'ssl') {
         var actName = a === 'sync' ? 'sync-code' : a;
         var res = await api('/api/shops/' + encodeURIComponent(slug) + '/action', { action: actName });
         if (a === 'ssl') {
@@ -546,10 +609,14 @@
         render();
       }
       else if (a === 'del') {
-        if (!confirm('DELETE shop "' + slug + '" permanently? This removes its database, Nginx config, and folder!')) return;
-        await api('/api/shops/' + encodeURIComponent(slug) + '/action', { action: 'delete' });
-        setMsg('ok', '🗑 Deleted shop "' + slug + '".');
-        await loadShops();
+        S.confirmModal = {
+          action: 'del',
+          slug: slug,
+          title: 'Delete Shop?',
+          message: 'DELETE shop "' + slug + '" permanently? This removes its database, Nginx config, and folder!',
+          confirmText: '🗑 Delete Shop',
+          danger: true
+        };
         render();
       }
       else if (a === 'delfield') {
