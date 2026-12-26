@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Administrator Shop Website</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   :root {
     --bg:#f4f7fb; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
@@ -259,6 +260,7 @@
             '<div class="acts">' +
             '<a class="btn" href="https://' + esc(s.domain) + '" target="_blank">🛒 Open Shop</a>' +
             '<a class="btn" href="https://' + esc(s.domain) + '/admin" target="_blank">⚙️ /admin</a>' +
+            '<button type="button" data-act="openqr" data-slug="' + esc(s.slug) + '">📱 QR Code</button>' +
             '<button type="button" data-act="opendb" data-slug="' + esc(s.slug) + '">🗄️ DB</button>' +
             '<button type="button" data-act="clearorders" data-slug="' + esc(s.slug) + '">🧹 Clear Orders</button>' +
             '<button type="button" data-act="restart" data-slug="' + esc(s.slug) + '">↻ Restart</button>' +
@@ -302,6 +304,21 @@
         '<button type="button" data-act="closeedit">Cancel</button>' +
         '<button type="submit" class="primary">Save & Restart Shop</button>' +
         '</div></form></div>';
+    } else if (S.qrShop) {
+      var qrUrl = S.qrMode === 'bot' && S.qrShop.botUsername ? ('https://t.me/' + S.qrShop.botUsername) : ('https://' + S.qrShop.domain + '/');
+      modalHtml =
+        '<div class="modal-bg"><div class="modal" style="text-align:center">' +
+        '<div class="row" style="margin-bottom:14px"><h2 style="margin:0;font-size:18px">QR Code · ' + esc(S.qrShop.shopName) + '</h2>' +
+        '<button type="button" data-act="closeqr">✕</button></div>' +
+        (S.qrShop.botUsername ? ('<div class="acts" style="justify-content:center;margin-bottom:12px">' +
+          '<button type="button" class="' + (S.qrMode !== 'bot' ? 'primary' : '') + '" data-act="qrmode" data-mode="web">🌐 Website Link</button>' +
+          '<button type="button" class="' + (S.qrMode === 'bot' ? 'primary' : '') + '" data-act="qrmode" data-mode="bot">🤖 Telegram Bot</button></div>') : '') +
+        '<div style="display:flex;justify-content:center;margin:10px 0"><canvas id="qrCanvas" style="border-radius:14px;border:1px solid var(--line);background:#fff"></canvas></div>' +
+        '<div class="meta" style="margin-bottom:14px"><code>' + esc(qrUrl) + '</code></div>' +
+        '<div class="acts" style="justify-content:center">' +
+        '<button type="button" data-act="copyqr" data-url="' + esc(qrUrl) + '">📋 Copy Link</button>' +
+        '<button type="button" class="primary" data-act="dlqr">⬇ Download QR (.png)</button>' +
+        '</div></div></div>';
     }
 
     root.innerHTML =
@@ -313,6 +330,11 @@
       '<div class="acts"><button type="button" data-act="refresh">↻ Refresh</button>' +
       '<button type="button" class="primary" data-act="opencreate">+ Create New Shop</button></div></div>' +
       '<div class="content">' + bodyHtml + '</div></div></div>' + modalHtml;
+
+    if (S.qrShop && $('qrCanvas')) {
+      var u = S.qrMode === 'bot' && S.qrShop.botUsername ? ('https://t.me/' + S.qrShop.botUsername) : ('https://' + S.qrShop.domain + '/');
+      drawQrToCanvas($('qrCanvas'), u, S.qrShop.shopName);
+    }
 
     if ($('createForm')) {
       $('c-name').oninput = function () {
@@ -365,6 +387,33 @@
         }
         render();
       };
+    }
+  }
+
+  function drawQrToCanvas(cv, text, label) {
+    if (!window.qrcode) return;
+    var qr = window.qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    var count = qr.getModuleCount();
+    var cell = Math.max(5, Math.floor(240 / count));
+    var pad = 20;
+    var size = count * cell + pad * 2;
+    cv.width = size;
+    cv.height = size + (label ? 28 : 0);
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#0f172a';
+    for (var r = 0; r < count; r++) {
+      for (var c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+      }
+    }
+    if (label) {
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(label).slice(0, 32), cv.width / 2, size + 14);
     }
   }
 
@@ -455,6 +504,19 @@
       else if (a === 'closecreate') { S.createOpen = false; S.createDraft = null; setMsg(null); render(); }
       else if (a === 'closeedit') { S.editShop = null; render(); }
       else if (a === 'editenv') { S.editShop = S.shops.find(function (x) { return x.slug === slug; }); render(); }
+      else if (a === 'openqr') { S.qrShop = S.shops.find(function (x) { return x.slug === slug; }); S.qrMode = 'web'; render(); }
+      else if (a === 'closeqr') { S.qrShop = null; render(); }
+      else if (a === 'qrmode') { S.qrMode = b.dataset.mode || 'web'; render(); }
+      else if (a === 'copyqr') { await navigator.clipboard.writeText(b.dataset.url || ''); setMsg('ok', '✅ Link copied!'); render(); }
+      else if (a === 'dlqr') {
+        var cv = $('qrCanvas');
+        if (cv) {
+          var aEl = document.createElement('a');
+          aEl.download = (S.qrShop ? S.qrShop.slug : 'shop') + '-qr.png';
+          aEl.href = cv.toDataURL('image/png');
+          aEl.click();
+        }
+      }
       else if (a === 'savecfg') {
         var r = await api('/api/config', { baseDomain: $('baseDom').value.trim() });
         S.config = r.config;

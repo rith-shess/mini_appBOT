@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Shop Admin Dashboard</title>
 <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   :root {
     --bg:#f4f7f6; --card:#ffffff; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -855,6 +856,12 @@
       '<div class="meta" style="margin-top:6px">Add your bot to the group, send <code>/groupid</code> in the group, then paste the ID here.</div>' +
       '<div style="margin-top:10px"><button data-act="addgroup">+ Add Telegram group</button></div></div>' +
       '</div></div></div>' +
+      '<div class="card pad"><h2>Store Website QR Code</h2><p class="meta">Generate &amp; download a QR code for your store website link so customers can scan and open your shop.</p>' +
+      '<div class="acts"><button type="button" class="primary" data-act="openstoreqr">📱 Generate Website QR Code</button></div>' +
+      (S.showStoreQr ? ('<div style="margin-top:14px;text-align:center"><canvas id="storeQrCanvas" style="border-radius:14px;border:1px solid var(--line);background:#fff"></canvas>' +
+        '<div class="meta" style="margin:8px 0"><code>' + esc(window.location.origin + '/') + '</code></div>' +
+        '<div class="acts" style="justify-content:center"><button type="button" data-act="copystoreqr">📋 Copy Link</button>' +
+        '<button type="button" class="primary" data-act="dlstoreqr">⬇ Download QR (.png)</button></div></div>') : '') + '</div>' +
       '<div class="card pad"><h2>Database Backup</h2><p class="meta">Download a full .zip backup containing your database (.json) and an <code>images/</code> folder, or restore from a backup <code>.json</code> file.</p>' +
       '<div class="acts"><button type="button" class="primary" data-act="downloadbackup">⬇ Download Full Backup (.zip)</button>' +
       '<button type="button" data-act="restorebackup">⬆ Restore Backup (.json)</button>' +
@@ -1368,7 +1375,7 @@
     else if (a === 'pqrreset') { S.payments[id].qrData = ''; S.payments[id].qrImageUrl = ''; $('p-' + id + '-qr').innerHTML = qrBoxHtml(id); }
     else if (a === 'addspec') { $('specs').insertAdjacentHTML('beforeend', specRow()); var rws = document.querySelectorAll('.specrow'); rws[rws.length - 1].querySelector('input').focus(); }
     else if (a === 'delspec') { b.closest('.specrow').remove(); }
-    else if (a === 'savesettings') saveSettings(); else if (a === 'downloadbackup') { window.location.href = '/api/backup'; } else if (a === 'restorebackup') { $('restore-file').click(); } else if (a === 'addrec') addRec(); else if (a === 'addgroup') addGroup(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
+    else if (a === 'savesettings') saveSettings(); else if (a === 'openstoreqr') { S.showStoreQr = !S.showStoreQr; render(); if (S.showStoreQr && $('storeQrCanvas') && window.qrcode) { var qr = window.qrcode(0, 'M'); qr.addData(window.location.origin + '/'); qr.make(); var cnt = qr.getModuleCount(), cell = Math.max(5, Math.floor(220 / cnt)), pad = 18, sz = cnt * cell + pad * 2, cv = $('storeQrCanvas'); cv.width = sz; cv.height = sz + 26; var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.fillStyle = '#0f172a'; for (var rr = 0; rr < cnt; rr++) for (var cc = 0; cc < cnt; cc++) if (qr.isDark(rr, cc)) cx.fillRect(pad + cc * cell, pad + rr * cell, cell, cell); cx.font = 'bold 13px Inter,sans-serif'; cx.textAlign = 'center'; cx.fillText((S.settings.companyName || 'Shop').slice(0, 30), cv.width / 2, sz + 12); } } else if (a === 'copystoreqr') { navigator.clipboard && navigator.clipboard.writeText(window.location.origin + '/'); setMsg('ok', '✅ Store link copied!'); render(); } else if (a === 'dlstoreqr') { var scv = $('storeQrCanvas'); if (scv) { var link = document.createElement('a'); link.download = 'store-qr.png'; link.href = scv.toDataURL('image/png'); link.click(); } } else if (a === 'downloadbackup') { window.location.href = '/api/backup'; } else if (a === 'restorebackup') { $('restore-file').click(); } else if (a === 'addrec') addRec(); else if (a === 'addgroup') addGroup(); else if (a === 'delrec') delRec(id); else if (a === 'refreshrec') refreshRec(); else if (a === 'testrec') testRec(id); else if (a === 'changepw') changePw();
     else if (a === 'savecat') saveCat(); else if (a === 'cancelcat') { S.catForm = null; render(); } else if (a === 'delcat') delCat(id);
   });
   document.addEventListener('input', function (e) {
