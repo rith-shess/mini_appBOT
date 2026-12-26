@@ -517,7 +517,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Shop-specific routes: /api/shops/:slug/...
-    const m = p.match(/^\/api\/shops\/([a-z0-9-]+)\/(action|clear-orders|db|backup)$/);
+    const m = p.match(/^\/api\/shops\/([a-z0-9-]+)\/(action|clear-orders|db|backup|items)$/);
     if (m) {
       const slug = m[1];
       const sub = m[2];
@@ -549,6 +549,39 @@ const server = http.createServer(async (req, res) => {
         const storePath = path.join(shop.dir, 'data', 'store.json');
         const db = readJson(storePath, { kv: {}, hashes: {} });
         return sendJson(res, 200, { ok: true, db });
+      }
+
+      if (sub === 'items' && req.method === 'GET') {
+        const storePath = path.join(shop.dir, 'data', 'store.json');
+        const db = readJson(storePath, { kv: {}, hashes: {} });
+        const hashes = db.hashes || {};
+        const parseHash = (hashObj) => {
+          const out = [];
+          for (const raw of Object.values(hashObj || {})) {
+            try { out.push(JSON.parse(raw)); } catch {}
+          }
+          return out;
+        };
+        const categories = {};
+        for (const c of parseHash(hashes['categories:v1'])) {
+          if (c && c.id) categories[c.id] = c.name?.en || c.name?.km || c.name || c.id;
+        }
+        const products = parseHash(hashes['products:v1']).map((prod) => ({
+          ...prod,
+          categoryName: categories[prod.category] || prod.category || '',
+          thumbUrl: typeof prod.imageUrl === 'string' && prod.imageUrl.startsWith('/api/image')
+            ? `https://${shop.domain}${prod.imageUrl}`
+            : (prod.imageUrl || ''),
+        }));
+        const orders = parseHash(hashes['orders:v1']).sort(
+          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+        return sendJson(res, 200, {
+          ok: true,
+          shop: { slug: shop.slug, shopName: shop.shopName, domain: shop.domain },
+          products,
+          orders,
+        });
       }
 
       if (sub === 'db' && req.method === 'POST') {

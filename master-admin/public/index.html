@@ -120,6 +120,7 @@
     busy: false,
     editShop: null,
     confirmModal: null,
+    itemsModal: null,
     dbShop: 'shop1',
     dbData: null,
     dbKey: 'hash:orders:v1',
@@ -182,6 +183,117 @@
     var r = await api('/api/shops/' + encodeURIComponent(S.dbShop) + '/db');
     S.dbData = r.db || { kv: {}, hashes: {} };
     render();
+  }
+
+  async function loadShopItems(slug, tab) {
+    var s = S.shops.find(function (x) { return x.slug === slug; }) || { slug: slug, shopName: slug, domain: '' };
+    S.itemsModal = {
+      slug: s.slug,
+      shopName: s.shopName,
+      domain: s.domain,
+      tab: tab || 'products',
+      loading: true,
+      products: [],
+      orders: [],
+      filter: ''
+    };
+    render();
+    try {
+      var r = await api('/api/shops/' + encodeURIComponent(slug) + '/items');
+      if (S.itemsModal && S.itemsModal.slug === slug) {
+        S.itemsModal.loading = false;
+        S.itemsModal.products = r.products || [];
+        S.itemsModal.orders = r.orders || [];
+        render();
+      }
+    } catch (e) {
+      if (S.itemsModal && S.itemsModal.slug === slug) {
+        S.itemsModal.loading = false;
+        S.itemsModal.error = e.message;
+        render();
+      }
+    }
+  }
+
+  function renderItemsModal() {
+    var im = S.itemsModal;
+    var q = (im.filter || '').toLowerCase().trim();
+    var body = '';
+    if (im.loading) {
+      body = '<div class="meta" style="padding:24px 0;text-align:center">Loading products & orders...</div>';
+    } else if (im.error) {
+      body = '<div class="msg err">' + esc(im.error) + '</div>';
+    } else if (im.tab === 'products') {
+      var prods = im.products.filter(function (p) {
+        if (!q) return true;
+        var n = ((p.name && (p.name.en || p.name.km)) || p.name || '').toLowerCase();
+        return n.includes(q) || String(p.sku || '').toLowerCase().includes(q) || String(p.categoryName || '').toLowerCase().includes(q);
+      });
+      body = prods.length === 0
+        ? '<div class="meta" style="padding:20px 0;text-align:center">No products found.</div>'
+        : prods.map(function (p) {
+            var title = (p.name && (p.name.en || p.name.km)) || p.name || p.id;
+            var sub = (p.name && p.name.km && p.name.en && p.name.km !== p.name.en) ? p.name.km : '';
+            var meta = [];
+            if (p.categoryName) meta.push(p.categoryName);
+            if (p.sku) meta.push('SKU: ' + p.sku);
+            if (p.colors && p.colors.length) meta.push('Colors: ' + p.colors.join(', '));
+            if (p.sizes && p.sizes.length) meta.push('Sizes: ' + p.sizes.join(', '));
+            return '<div class="field-item" style="display:flex;gap:12px;align-items:center">' +
+              (p.thumbUrl ? '<img src="' + esc(p.thumbUrl) + '" onerror="this.style.display=\'none\'" style="width:48px;height:48px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none">' : '') +
+              '<div style="flex:1;min-width:0"><div style="font-weight:700">' + esc(title) + '</div>' +
+              (sub ? '<div class="meta">' + esc(sub) + '</div>' : '') +
+              (meta.length ? '<div class="meta">' + esc(meta.join(' · ')) + '</div>' : '') +
+              '</div><div style="font-weight:800;white-space:nowrap">$' + Number(p.price || 0).toFixed(2) + '</div></div>';
+          }).join('');
+    } else {
+      var ords = im.orders.filter(function (o) {
+        if (!q) return true;
+        var c = o.customer || {};
+        return String(o.orderNumber || '').toLowerCase().includes(q) ||
+          String(c.fullName || '').toLowerCase().includes(q) ||
+          String(c.phoneNumber || '').toLowerCase().includes(q) ||
+          String(c.telegramUsername || '').toLowerCase().includes(q) ||
+          String(o.paymentVerificationStatus || '').toLowerCase().includes(q);
+      });
+      body = ords.length === 0
+        ? '<div class="meta" style="padding:20px 0;text-align:center">No orders found.</div>'
+        : ords.map(function (o) {
+            var st = o.paymentVerificationStatus || 'pending_verification';
+            var pillCls = st === 'verified' ? 'ok' : (st === 'rejected' ? 'off' : 'warn');
+            var pillTxt = st === 'verified' ? 'Verified' : (st === 'rejected' ? 'Rejected' : 'Pending');
+            var c = o.customer || {};
+            var dt = o.createdAt ? new Date(o.createdAt).toLocaleString() : '';
+            var itemsHtml = (o.items || []).map(function (it) {
+              var extra = [];
+              if (it.selectedColor) extra.push(it.selectedColor);
+              if (it.selectedSize) extra.push(it.selectedSize);
+              return esc(it.quantity + '× ' + it.name + (extra.length ? ' (' + extra.join(', ') + ')' : '') + ' — $' + (Number(it.price || 0) * Number(it.quantity || 1)).toFixed(2));
+            }).join('<br>');
+            return '<div class="field-item">' +
+              '<div class="row" style="margin-bottom:6px"><div><b>#' + esc(o.orderNumber) + '</b> <span class="pill ' + pillCls + '">' + pillTxt + '</span></div>' +
+              '<div style="font-weight:800">$' + Number(o.totalAmount || 0).toFixed(2) + '</div></div>' +
+              '<div class="meta" style="margin-bottom:6px">' +
+              esc(c.fullName || 'Customer') +
+              (c.phoneNumber ? ' · ' + esc(c.phoneNumber) : '') +
+              (c.telegramUsername ? ' · @' + esc(String(c.telegramUsername).replace(/^@/, '')) : '') +
+              (o.deliveryMethod ? ' · ' + esc(o.deliveryMethod) : '') +
+              (dt ? ' · ' + esc(dt) : '') +
+              '</div>' +
+              (c.detailedAddress ? '<div class="meta" style="margin-bottom:6px">📍 ' + esc(c.detailedAddress) + '</div>' : '') +
+              '<div style="font-size:13px;line-height:1.45">' + itemsHtml + '</div></div>';
+          }).join('');
+    }
+    return '<div class="modal-bg"><div class="modal" style="max-width:860px">' +
+      '<div class="row" style="margin-bottom:12px"><div><h2 style="margin:0;font-size:18px">' + esc(im.shopName) + '</h2>' +
+      '<div class="meta"><code>https://' + esc(im.domain) + '</code></div></div>' +
+      '<div class="acts"><button type="button" data-act="refreshitems">↻ Refresh</button>' +
+      '<button type="button" data-act="closeitems">✕</button></div></div>' +
+      '<div class="row" style="margin-bottom:12px"><div class="acts">' +
+      '<button type="button" class="' + (im.tab === 'products' ? 'primary' : '') + '" data-act="itemstab" data-tabname="products">📦 Products (' + im.products.length + ')</button>' +
+      '<button type="button" class="' + (im.tab === 'orders' ? 'primary' : '') + '" data-act="itemstab" data-tabname="orders">🧾 Orders (' + im.orders.length + ')</button>' +
+      '</div><input id="itemsSearch" placeholder="Search ' + im.tab + '..." value="' + esc(im.filter || '') + '" style="width:240px;max-width:100%;padding:8px 10px"></div>' +
+      '<div style="max-height:60vh;overflow:auto">' + body + '</div></div></div>';
   }
 
   function render() {
@@ -262,6 +374,8 @@
             '<a class="btn" href="https://' + esc(s.domain) + '" target="_blank">🛒 Open Shop</a>' +
             '<a class="btn" href="https://' + esc(s.domain) + '/admin" target="_blank">⚙️ /admin</a>' +
             '<button type="button" data-act="openqr" data-slug="' + esc(s.slug) + '">📱 QR Code</button>' +
+            '<button type="button" data-act="viewproducts" data-slug="' + esc(s.slug) + '">📦 Products</button>' +
+            '<button type="button" data-act="vieworders" data-slug="' + esc(s.slug) + '">🧾 Orders</button>' +
             '<button type="button" data-act="opendb" data-slug="' + esc(s.slug) + '">🗄️ DB</button>' +
             '<button type="button" data-act="clearorders" data-slug="' + esc(s.slug) + '">🧹 Clear Orders</button>' +
             '<button type="button" data-act="restart" data-slug="' + esc(s.slug) + '">↻ Restart</button>' +
@@ -331,6 +445,8 @@
         '<button type="button" data-act="closeconfirm">Cancel</button>' +
         '<button type="button" class="' + (cm.danger ? 'danger' : 'primary') + '" data-act="runconfirm">' + esc(cm.confirmText || 'Confirm') + '</button>' +
         '</div></div></div>';
+    } else if (S.itemsModal) {
+      modalHtml = renderItemsModal();
     }
 
     root.innerHTML =
@@ -536,6 +652,11 @@
         render();
       }
       else if (a === 'opendb') { S.tab = 'db'; S.dbShop = slug; await loadDb(slug); }
+      else if (a === 'viewproducts') { await loadShopItems(slug, 'products'); }
+      else if (a === 'vieworders') { await loadShopItems(slug, 'orders'); }
+      else if (a === 'closeitems') { S.itemsModal = null; render(); }
+      else if (a === 'itemstab') { if (S.itemsModal) { S.itemsModal.tab = b.dataset.tabname || 'products'; S.itemsModal.filter = ''; render(); } }
+      else if (a === 'refreshitems') { if (S.itemsModal) await loadShopItems(S.itemsModal.slug, S.itemsModal.tab); }
       else if (a === 'loaddb') { await loadDb($('dbShopSel').value); }
       else if (a === 'pickkey') { S.dbKey = b.dataset.key; render(); }
       else if (a === 'closeconfirm') { S.confirmModal = null; render(); }
@@ -650,6 +771,14 @@
       S.dbFilter = e.target.value;
       render();
       if ($('dbSearch')) $('dbSearch').focus();
+    } else if (e.target && e.target.id === 'itemsSearch' && S.itemsModal) {
+      S.itemsModal.filter = e.target.value;
+      render();
+      if ($('itemsSearch')) {
+        var el = $('itemsSearch');
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
     }
   });
 
